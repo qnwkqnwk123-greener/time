@@ -291,16 +291,39 @@
   #panelPriority .collapsible-header { padding-bottom:12px; margin-bottom:12px; }
   #panelPriority .collapsible-summary { padding:4px 9px; border-radius:999px; background:var(--accent-bg); color:var(--accent-deep); font:700 10px/1.4 var(--font-body); }
   #panelPriority .priority-list { display:grid; gap:8px; }
-  #panelPriority .priority-item { display:grid; grid-template-columns:25px 28px minmax(0,1fr) 30px; align-items:center; gap:8px; padding:9px; border:1px solid color-mix(in srgb,var(--accent) 14%,var(--line)); border-radius:15px; background:linear-gradient(135deg,var(--paper-raised),color-mix(in srgb,var(--accent-bg) 42%,var(--paper-raised))); box-shadow:0 4px 14px rgba(47,42,61,.04); transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease,background .18s ease; }
+  #panelPriority .priority-item { display:grid; grid-template-columns:25px 32px minmax(0,1fr) 30px; align-items:center; gap:8px; padding:9px; border:1px solid color-mix(in srgb,var(--accent) 14%,var(--line)); border-radius:15px; background:linear-gradient(135deg,var(--paper-raised),color-mix(in srgb,var(--accent-bg) 42%,var(--paper-raised))); box-shadow:0 4px 14px rgba(47,42,61,.04); transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease,background .18s ease; }
   #panelPriority .priority-item:hover { transform:translateY(-1px); border-color:color-mix(in srgb,var(--accent) 32%,var(--line)); box-shadow:var(--shadow-sm); }
   #panelPriority .priority-item.is-complete { background:linear-gradient(135deg,var(--mint-bg),var(--paper-raised)); border-color:color-mix(in srgb,var(--mint) 30%,var(--line)); }
-  #panelPriority .priority-item .priority-rank { display:grid; place-items:center; width:28px; height:28px; border-radius:9px; background:var(--accent-bg); color:var(--accent-deep); font-size:13px; font-weight:800; }
+  #panelPriority .priority-item .priority-rank { display:grid; place-items:center; width:32px; height:28px; border-radius:9px; background:var(--accent-bg); color:var(--accent-deep); font-size:13px; font-weight:800; }
   #panelPriority .priority-item .priority-title { min-width:0; width:100%; height:40px; padding:8px 11px; border:1px solid transparent; border-radius:11px; background:var(--paper-raised); color:var(--ink); box-shadow:inset 0 1px 2px rgba(35,40,65,.035); transition:border-color .18s ease,background .18s ease,opacity .18s ease; }
   #panelPriority .priority-item .priority-title:focus { outline:none; border-color:color-mix(in srgb,var(--accent) 45%,var(--line)); background:var(--paper-raised); }
   #panelPriority .priority-item.is-complete .priority-title { opacity:.62; text-decoration:line-through; }
   #panelPriority .priority-item .btn-danger { display:grid; place-items:center; width:30px; height:30px; padding:0; border-radius:10px; font-size:17px; }
   #panelPriority .priority-add-btn { width:100%; min-height:40px; margin-top:10px; border:1px dashed color-mix(in srgb,var(--accent) 35%,var(--line)); border-radius:13px; background:color-mix(in srgb,var(--accent-bg) 35%,var(--paper-raised)); color:var(--accent-deep); font-size:12px; font-weight:750; }
   #panelPriority .priority-add-btn:hover { border-style:solid; background:var(--accent-bg); }
+  #panelPriority .priority-item:nth-child(1) { --rank-color:#7659d9; }
+  #monthGoalText .month-goal-row:nth-child(1) { --rank-color:#7659d9; }
+  #panelPriority .priority-item:nth-child(2) { --rank-color:#4d83dc; }
+  #monthGoalText .month-goal-row:nth-child(2) { --rank-color:#4d83dc; }
+  #panelPriority .priority-item:nth-child(3) { --rank-color:#269b82; }
+  #monthGoalText .month-goal-row:nth-child(3) { --rank-color:#269b82; }
+  #panelPriority .priority-item:nth-child(4) { --rank-color:#c58b2c; }
+  #monthGoalText .month-goal-row:nth-child(4) { --rank-color:#c58b2c; }
+  #panelPriority .priority-item:nth-child(5) { --rank-color:#df765e; }
+  #monthGoalText .month-goal-row:nth-child(5) { --rank-color:#df765e; }
+  #panelPriority .priority-item:nth-child(6) { --rank-color:#6f69c9; }
+  #monthGoalText .month-goal-row:nth-child(6) { --rank-color:#6f69c9; }
+  #panelPriority .priority-item:nth-child(7) { --rank-color:#2c91a8; }
+  #monthGoalText .month-goal-row:nth-child(7) { --rank-color:#2c91a8; }
+  #panelPriority .priority-item:nth-child(8) { --rank-color:#c45b87; }
+  #monthGoalText .month-goal-row:nth-child(8) { --rank-color:#c45b87; }
+  #panelPriority .priority-item:nth-child(9) { --rank-color:#64748b; }
+  #monthGoalText .month-goal-row:nth-child(9) { --rank-color:#64748b; }
+  #panelPriority .priority-item:nth-child(10) { --rank-color:#788c46; }
+  #monthGoalText .month-goal-row:nth-child(10) { --rank-color:#788c46; }
+  #panelPriority .priority-item { border-left:3px solid var(--rank-color,var(--accent)); }
+  #panelPriority .priority-item .priority-rank, .month-goal-rank { color:#fff; background:var(--rank-color,var(--accent)); font-variant-numeric:tabular-nums; box-shadow:0 3px 8px color-mix(in srgb,var(--rank-color,var(--accent)) 22%,transparent); }
+  #panelPriority .priority-add-btn:disabled { cursor:default; opacity:.68; border-style:solid; transform:none; box-shadow:none; }
   .month-goal-list { display:grid; gap:7px; max-height:180px; overflow-y:auto; }
   .month-goal-row { display:grid; grid-template-columns:25px minmax(0,1fr); align-items:start; gap:8px; padding:8px 9px; border:1px solid color-mix(in srgb,var(--accent) 13%,var(--line)); border-radius:12px; background:linear-gradient(135deg,var(--paper-raised),color-mix(in srgb,var(--accent-bg) 42%,var(--paper-raised))); }
   .month-goal-rank { display:grid; place-items:center; width:24px; height:24px; border-radius:8px; color:var(--accent-deep); background:var(--accent-bg); font-size:11px; font-weight:800; }
@@ -317,7 +340,7 @@
   #panelPriority .priority-item .btn-danger { padding:7px 9px; border-radius:10px; }
   #panelPriority:not(.collapsed) .collapsible-body { max-height:min(68vh,720px); overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; }
   .priority-progress-chip { width:max-content; max-width:100%; padding:2px 5px; border-radius:999px; background:var(--mint-bg); color:#198d68; font-size:8px; line-height:1.2; font-weight:800; white-space:nowrap; }
-  @media(max-width:600px){#panelPriority .priority-item{grid-template-columns:22px 24px minmax(0,1fr) 28px;gap:6px;padding:7px}#panelPriority .priority-item .priority-rank{width:24px;height:24px;font-size:11px}.priority-check-wrap{flex-basis:22px}.priority-check{width:20px!important;height:20px}#panelPriority .priority-item .priority-title{height:38px;padding:7px 8px;font-size:14px!important}#panelPriority .priority-item .btn-danger{width:28px;height:28px}}
+  @media(max-width:600px){#panelPriority .priority-item{grid-template-columns:22px 28px minmax(0,1fr) 28px;gap:6px;padding:7px}#panelPriority .priority-item .priority-rank{width:28px;height:24px;font-size:11px}.priority-check-wrap{flex-basis:22px}.priority-check{width:20px!important;height:20px}#panelPriority .priority-item .priority-title{height:38px;padding:7px 8px;font-size:14px!important}#panelPriority .priority-item .btn-danger{width:28px;height:28px}}
 
   .priority-item input:focus, .finance-item select:focus, .finance-item input:focus { outline: none; border-color: var(--accent); background: white; }
   .finance-item { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -2495,8 +2518,7 @@
         const bucket = app.monthlyData[app.monthKey(app.todayStr())];
         const goals = (bucket && bucket.priorities) ? bucket.priorities.filter(p => p && p.trim()) : [];
         if (goals.length === 0) { el.innerHTML = '아직 목표가 없어요'; return; }
-        const ranks = ['🥇', '🥈', '🥉'];
-        el.innerHTML = goals.map((g, idx) => { const rank = ranks[idx] || String(idx + 1); return '<div class="month-goal-row"><span class="month-goal-rank">'+rank+'</span><span class="month-goal-title">'+this.escapeHtml(g.trim())+'</span></div>'; }).join('');
+        el.innerHTML = goals.slice(0,10).map((g, idx) => { const rank = String(idx + 1) + '.'; return '<div class="month-goal-row"><span class="month-goal-rank">'+rank+'</span><span class="month-goal-title">'+this.escapeHtml(g.trim())+'</span></div>'; }).join('');
       },
       async applySeasonalHero() {
         const hero = document.getElementById('calHero'); if (!hero) return;
@@ -2836,14 +2858,15 @@
       renderPriorityList(priorities) {
         const container=document.getElementById('priorityList');if(!container)return;
         container.innerHTML='';
-        const list=(priorities&&priorities.length>0)?priorities:[''],bucket=app.getMonthlyBucket(app.selectedDateStr),ids=bucket.priorityIds||[],doneMap=(app.dailyData[app.selectedDateStr]||{}).priorityDone||{},ranks=['🥇','🥈','🥉'];
+        const list=(priorities&&priorities.length>0)?priorities:[''],bucket=app.getMonthlyBucket(app.selectedDateStr),ids=bucket.priorityIds||[],doneMap=(app.dailyData[app.selectedDateStr]||{}).priorityDone||{};
         list.forEach((text,idx)=>{
           const div=document.createElement('div'),id=ids[idx]||`priority-${app.monthKey(app.selectedDateStr)}-${idx}`;
-          const done=!!doneMap[id],rank=ranks[idx]||`${idx+1}.`,safeId=this.escapeHtml(id),label=this.escapeHtml(text||'');
+          const done=!!doneMap[id],rank=`${idx+1}.`,safeId=this.escapeHtml(id),label=this.escapeHtml(text||'');
           div.className='priority-item'+(done?' is-complete':'');div.dataset.priorityId=id;
-          div.innerHTML=`<label class="priority-check-wrap" title="오늘 완료 체크"><input class="priority-check" type="checkbox" ${done?'checked':''} ${String(text||'').trim()?'':'disabled'} aria-label="${label||'목표'} 완료" onchange="app.ui.togglePriorityDone('${safeId}',this.checked)"></label><span class="priority-rank">${rank}</span><input class="priority-title" type="text" value="${label}" placeholder="목표를 적어보세요" onchange="app.savePriorities()" oninput="this.closest('.priority-item').querySelector('.priority-check').disabled=!this.value.trim();app.ui.updatePanelSummaries()"><button class="btn-danger" aria-label="목표 삭제" title="목표 삭제" onclick="this.parentElement.remove();app.savePriorities();">×</button>`;
+          div.innerHTML=`<label class="priority-check-wrap" title="오늘 완료 체크"><input class="priority-check" type="checkbox" ${done?'checked':''} ${String(text||'').trim()?'':'disabled'} aria-label="${label||'목표'} 완료" onchange="app.ui.togglePriorityDone('${safeId}',this.checked)"></label><span class="priority-rank">${rank}</span><input class="priority-title" type="text" value="${label}" placeholder="목표를 적어보세요" onchange="app.savePriorities()" oninput="this.closest('.priority-item').querySelector('.priority-check').disabled=!this.value.trim();app.ui.updatePanelSummaries()"><button class="btn-danger" aria-label="목표 삭제" title="목표 삭제" onclick="this.parentElement.remove();app.savePriorities();app.ui.updatePriorityAddButton();">×</button>`;
           container.appendChild(div);
         });
+        this.updatePriorityAddButton();
       },
       togglePriorityDone(id,checked) {
         const date=app.selectedDateStr;if(!date)return;
@@ -2855,12 +2878,18 @@
         if(row)row.classList.toggle('is-complete',checked);
         this.updatePanelSummaries();this.renderCalendar();
       },
+      updatePriorityAddButton() {
+        const button=document.querySelector('#panelPriority .priority-add-btn');if(!button)return;
+        const count=document.querySelectorAll('#priorityList .priority-item').length,full=count>=10;
+        button.disabled=full;button.textContent=full?'✓ 목표 10개를 모두 추가했어요':'＋ 목표 추가';button.setAttribute('aria-label',full?'목표는 최대 10개까지 추가할 수 있어요':'목표 추가');
+      },
       addPriorityRow() {
         const container = document.getElementById('priorityList'); if (!container) return;
-        const idx=container.children.length,ranks=['🥇','🥈','🥉'],rank=ranks[idx]||`${idx+1}.`,id=`priority-${app.monthKey(app.selectedDateStr)}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2,5)}`;
+        if(container.children.length>=10){this.updatePriorityAddButton();this.showToast('이번 달 핵심 목표는 최대 10개까지 추가할 수 있어요.');return;}
+        const idx=container.children.length,rank=`${idx+1}.`,id=`priority-${app.monthKey(app.selectedDateStr)}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2,5)}`;
         const div=document.createElement('div');div.className='priority-item';div.dataset.priorityId=id;
-        div.innerHTML=`<label class="priority-check-wrap" title="오늘 완료 체크"><input class="priority-check" type="checkbox" disabled aria-label="목표 완료" onchange="app.ui.togglePriorityDone('${this.escapeHtml(id)}',this.checked)"></label><span class="priority-rank">${rank}</span><input class="priority-title" type="text" value="" placeholder="목표를 적어보세요" onchange="app.savePriorities()" oninput="this.closest('.priority-item').querySelector('.priority-check').disabled=!this.value.trim();app.ui.updatePanelSummaries()"><button class="btn-danger" aria-label="목표 삭제" title="목표 삭제" onclick="this.parentElement.remove();app.savePriorities();">×</button>`;
-        container.appendChild(div);div.querySelector('.priority-title').focus();
+        div.innerHTML=`<label class="priority-check-wrap" title="오늘 완료 체크"><input class="priority-check" type="checkbox" disabled aria-label="목표 완료" onchange="app.ui.togglePriorityDone('${this.escapeHtml(id)}',this.checked)"></label><span class="priority-rank">${rank}</span><input class="priority-title" type="text" value="" placeholder="목표를 적어보세요" onchange="app.savePriorities()" oninput="this.closest('.priority-item').querySelector('.priority-check').disabled=!this.value.trim();app.ui.updatePanelSummaries()"><button class="btn-danger" aria-label="목표 삭제" title="목표 삭제" onclick="this.parentElement.remove();app.savePriorities();app.ui.updatePriorityAddButton();">×</button>`;
+        container.appendChild(div);this.updatePriorityAddButton();div.querySelector('.priority-title').focus();
       },
       addFinanceRow(category = "식비", desc = "", amount = "", installment = null) {
         const fContainer = document.getElementById('financeList');
