@@ -195,23 +195,6 @@
   .holiday-text { color: #e8748f; font-size: 9.5px; font-weight: 700; background: var(--blush-bg); padding: 2px 5px; border-radius: 5px; }
   .event-text { color: var(--accent-deep); font-size: 9.5px; background: var(--accent-bg); padding: 2px 5px; border-radius: 5px; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
   .priority-text { color: #2f9d78; font-size: 9.5px; background: var(--mint-bg); padding: 2px 5px; border-radius: 5px; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
-  .calendar-priority-list { display:grid; gap:2px; width:100%; margin-top:2px; }
-  .calendar-priority-chip { display:flex; align-items:center; gap:2px; width:100%; min-width:0; padding:1px 3px; border-radius:5px; border-left:2px solid var(--rank-color,var(--accent)); background:color-mix(in srgb,var(--rank-color,var(--accent)) 10%,var(--paper-raised)); color:var(--ink); font-size:8px; line-height:1.25; text-align:left; }
-  .calendar-priority-rank { flex:0 0 auto; color:var(--rank-color,var(--accent)); font-weight:900; font-variant-numeric:tabular-nums; }
-  .calendar-priority-status { flex:0 0 auto; color:var(--rank-color,var(--accent)); font-weight:900; }
-  .calendar-priority-title { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .calendar-priority-chip.is-done .calendar-priority-title { opacity:.58; text-decoration:line-through; }
-  .calendar-priority-more { color:var(--ink-soft); font-size:7.5px; line-height:1.2; text-align:right; }
-  .calendar-priority-chip[data-rank="1"] { --rank-color:#7659d9; }
-  .calendar-priority-chip[data-rank="2"] { --rank-color:#4d83dc; }
-  .calendar-priority-chip[data-rank="3"] { --rank-color:#269b82; }
-  .calendar-priority-chip[data-rank="4"] { --rank-color:#c58b2c; }
-  .calendar-priority-chip[data-rank="5"] { --rank-color:#df765e; }
-  .calendar-priority-chip[data-rank="6"] { --rank-color:#6f69c9; }
-  .calendar-priority-chip[data-rank="7"] { --rank-color:#2c91a8; }
-  .calendar-priority-chip[data-rank="8"] { --rank-color:#c45b87; }
-  .calendar-priority-chip[data-rank="9"] { --rank-color:#64748b; }
-  .calendar-priority-chip[data-rank="10"] { --rank-color:#788c46; }
   .planner-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; margin-bottom: 14px; background: var(--paper-raised); padding: 16px 20px; border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); gap: 10px; }
   #plannerTitle { font-size: 19px; color: var(--accent-deep); margin: 0; }
   .mood-bar { border-radius: 14px; padding: 11px 16px; margin-bottom: 16px; color: white; display: flex; align-items: center; gap: 10px; font-size: 12.5px; font-weight: 700; background: var(--g-default); }
@@ -3045,8 +3028,8 @@
             if (dd && dd.timetable) { const planned = Object.values(dd.timetable).filter(t => t && t.text && t.text.trim() !== ""); if (planned.length > 0) { const p = typeof dd.progress === 'number' ? dd.progress : 0; if (p >= 80) classes += " progress-high"; else if (p >= 40) classes += " progress-mid"; else classes += " progress-low"; progressBadge = `<span class="cal-progress-badge">${p}%</span>`; } }
           }
           if (app.holidays[year] && app.holidays[year][dateStr]) { dateStyle = 'class="sun"'; extraHtml += `<div class="holiday-text">🎈 ${app.holidays[year][dateStr]}</div>`; }
-          const monthBucket=app.getMonthlyBucket(dateStr),goalRows=(monthBucket.priorities||[]).map((title,i)=>({title,id:(monthBucket.priorityIds||[])[i],rank:i+1})).filter(x=>String(x.title||'').trim()).slice(0,10),dayPriorityDone=(app.dailyData[dateStr]||{}).priorityDone||{};
-          if(goalRows.length){const visibleGoals=goalRows.slice(0,2);extraHtml+=`<div class="calendar-priority-list" title="날짜를 눌러 핵심 목표를 체크하세요">${visibleGoals.map(g=>`<div class="calendar-priority-chip ${dayPriorityDone[g.id]?'is-done':''}" data-rank="${g.rank}"><span class="calendar-priority-rank">${g.rank}.</span><span class="calendar-priority-status">${dayPriorityDone[g.id]?'✓':'○'}</span><span class="calendar-priority-title">${this.escapeHtml(g.title.trim())}</span></div>`).join('')}${goalRows.length>2?`<div class="calendar-priority-more">+${goalRows.length-2}개</div>`:''}</div>`;}
+          const monthBucket=app.getMonthlyBucket(dateStr),goalRows=(monthBucket.priorities||[]).map((title,i)=>({title,id:(monthBucket.priorityIds||[])[i]})).filter(x=>String(x.title||'').trim()),dayPriorityDone=(app.dailyData[dateStr]||{}).priorityDone||{},goalDone=goalRows.filter(x=>x.id&&dayPriorityDone[x.id]).length;
+          if(goalRows.length&&goalDone)extraHtml+=`<div class="priority-progress-chip" title="핵심 목표 ${goalDone}/${goalRows.length} 완료">✓ ${goalDone}/${goalRows.length} 목표</div>`;
           const dayEvents = app.events.filter(e => e.date === dateStr), todoEvents = dayEvents.filter(e => e.todoId), otherEvents = dayEvents.filter(e => !e.todoId);
           [...otherEvents, ...todoEvents.slice(0, 2)].forEach(e => {
             const eventIndex = app.events.indexOf(e), isTodo = !!e.todoId;
