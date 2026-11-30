@@ -738,7 +738,7 @@
   .diary-writing-grid { display:grid; grid-template-columns:minmax(0,1.65fr) minmax(300px,.85fr); align-items:start; gap:18px; }
   .diary-main-writing { min-width:0; }
   .diary-memo-card { position:sticky; top:16px; padding:15px; }
-  .diary-memo-card .shared-memo-input { min-height:152px; }
+  .shared-memo-input:focus { outline-color:color-mix(in srgb,var(--memo-accent) 28%,transparent); border-color:var(--memo-accent)!important; }
   .shared-memo-tools { display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:12px; }
   @media(max-width:900px){.calendar-workspace-grid{grid-template-columns:minmax(0,1fr)}.diary-writing-grid{grid-template-columns:minmax(0,1fr)}.diary-memo-card{position:static}}
   @media(max-width:600px){.shared-memo-card{padding:13px 12px;border-radius:16px}.shared-memo-head{align-items:flex-start}.shared-memo-tools{gap:7px}.memo-tone-picker{gap:6px}.memo-tone-swatch{width:17px;height:17px;min-height:17px}.calendar-workspace-grid{gap:12px;margin-bottom:12px}}
