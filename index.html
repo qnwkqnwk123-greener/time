@@ -716,9 +716,34 @@
   .daily-todo-actions { display:flex; gap:5px; }
   .daily-todo-actions button { padding:5px 8px; font-size:10px; }
   .daily-todo-empty { padding:18px; text-align:center; color:var(--ink-soft); background:var(--paper); border:1px dashed var(--line); border-radius:14px; font-size:12px; }
-  .shared-memo-card { width:100%; max-width:920px; padding:16px 18px; margin:0 auto 16px; border:1px solid color-mix(in srgb,var(--accent) 22%,var(--line)); background:linear-gradient(135deg,var(--paper-raised),var(--sky-bg)); }
+  .calendar-workspace-grid { display:grid; grid-template-columns:minmax(0,1.18fr) minmax(320px,.82fr); align-items:stretch; gap:16px; margin-bottom:18px; }
+  .calendar-workspace-grid > .box-panel { min-width:0; height:100%; }
+  .calendar-workspace-grid .quick-schedule-card { margin:0; height:100%; }
+  .shared-memo-card { --memo-accent:#8173e6; --memo-tint:rgba(129,115,230,.10); width:100%; max-width:none; padding:16px 18px; margin:0; border:1px solid color-mix(in srgb,var(--memo-accent) 28%,var(--line)); border-radius:20px; background:linear-gradient(145deg,var(--memo-tint),var(--paper-raised) 76%); box-shadow:0 10px 30px rgba(36,40,64,.06),inset 0 1px rgba(255,255,255,.7); transition:background .25s,border-color .25s,box-shadow .25s; }
+  .shared-memo-card[data-memo-tone="lavender"] { --memo-accent:#8173e6; --memo-tint:rgba(129,115,230,.11); }
+  .shared-memo-card[data-memo-tone="mint"] { --memo-accent:#239b78; --memo-tint:rgba(48,181,139,.12); }
+  .shared-memo-card[data-memo-tone="peach"] { --memo-accent:#cf705c; --memo-tint:rgba(233,141,120,.14); }
+  .shared-memo-card[data-memo-tone="sky"] { --memo-accent:#347db5; --memo-tint:rgba(78,155,215,.13); }
+  .shared-memo-card[data-memo-tone="sand"] { --memo-accent:#a77b35; --memo-tint:rgba(201,154,82,.15); }
+  body.dark .shared-memo-card { background:linear-gradient(145deg,color-mix(in srgb,var(--memo-accent) 16%,var(--paper-raised)),var(--paper-raised) 80%); }
+  .memo-tone-picker { display:flex; align-items:center; gap:8px; flex-shrink:0; }
+  .memo-tone-swatch { width:19px; height:19px; min-height:19px; padding:0; border:2px solid rgba(255,255,255,.9); border-radius:50%; box-shadow:0 1px 5px rgba(25,30,55,.2); transition:transform .18s,box-shadow .18s; }
+  .memo-tone-swatch:hover { transform:scale(1.12); }
+  .memo-tone-swatch[aria-pressed="true"] { box-shadow:0 0 0 2px var(--memo-accent),0 2px 7px rgba(25,30,55,.24); transform:scale(1.08); }
+  .tone-lavender { background:#8173e6; } .tone-mint { background:#30b58b; } .tone-peach { background:#e98d78; } .tone-sky { background:#4e9bd7; } .tone-sand { background:#c99a52; }
+  .shared-memo-title { color:var(--memo-accent); }
+  .shared-memo-input:focus { outline:2px solid color-mix(in srgb,var(--memo-accent) 24%,transparent); border-color:var(--memo-accent); }
+  .calendar-workspace-grid .shared-memo-card { height:100%; }
+  .diary-writing-grid { display:grid; grid-template-columns:minmax(0,1.65fr) minmax(300px,.85fr); align-items:start; gap:18px; }
+  .diary-main-writing { min-width:0; }
+  .diary-memo-card { position:sticky; top:16px; padding:15px; }
+  .diary-memo-card .shared-memo-input { min-height:152px; }
+  .shared-memo-tools { display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:12px; }
+  @media(max-width:900px){.calendar-workspace-grid{grid-template-columns:minmax(0,1fr)}.diary-writing-grid{grid-template-columns:minmax(0,1fr)}.diary-memo-card{position:static}}
+  @media(max-width:600px){.shared-memo-card{padding:13px 12px;border-radius:16px}.shared-memo-head{align-items:flex-start}.shared-memo-tools{gap:7px}.memo-tone-picker{gap:6px}.memo-tone-swatch{width:17px;height:17px;min-height:17px}.calendar-workspace-grid{gap:12px;margin-bottom:12px}}
+
   .shared-memo-head { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:8px; }
-  .shared-memo-title { margin:0; font-size:15px; color:var(--accent-deep); }
+  .shared-memo-title { margin:0; font-size:15px; color:var(--memo-accent,var(--accent-deep)); }
   .shared-memo-hint { color:var(--ink-soft); font-size:10px; }
   .shared-memo-input { display:block; width:100%; min-height:84px; max-height:min(52vh,480px); resize:none; overflow-y:hidden; padding:11px 13px; border:1px solid var(--line); border-radius:12px; background:var(--paper-raised); color:var(--ink); font:inherit; line-height:1.6; white-space:pre-wrap; overflow-wrap:anywhere; transition:height .12s ease; }
   @media(max-width:600px){.shared-memo-card{padding:13px 12px;border-radius:16px}.shared-memo-input{min-height:72px;max-height:55vh}}
@@ -874,6 +899,7 @@
       </div>
     </div>
 
+    <div class="calendar-workspace-grid">
     <section class="box-panel quick-schedule-card" aria-labelledby="quickScheduleTitle">
       <div class="quick-schedule-head">
         <div><h2 id="quickScheduleTitle">✨ 문장으로 일정 추가</h2><p>적은 내용에서 날짜와 할 일을 찾아 To Do와 달력에 등록해요.</p></div>
@@ -891,11 +917,12 @@
     <section class="box-panel shared-memo-card" id="calendarMemoPanel" aria-label="날짜 메모">
       <div class="shared-memo-head">
         <div><h2 class="shared-memo-title">📝 날짜 메모</h2><div class="shared-memo-hint">같은 날짜의 메모가 달력·데일리·일기에 함께 표시돼요.</div></div>
-        <label style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--ink-soft);">날짜 <input type="date" id="calendarMemoDate" onchange="app.memos.selectCalendarDate(this.value)" style="padding:6px 8px;border:1px solid var(--line);border-radius:9px;background:var(--paper-raised);color:var(--ink);"></label>
+        <div class="shared-memo-tools"><div class="memo-tone-picker" role="group" aria-label="메모 색상"><button type="button" class="memo-tone-swatch tone-lavender" data-tone="lavender" aria-label="라벤더 색상" aria-pressed="false" title="라벤더" onclick="app.memos.setColor(document.getElementById('calendarMemoDate').value,'lavender')"></button><button type="button" class="memo-tone-swatch tone-mint" data-tone="mint" aria-label="민트 색상" aria-pressed="false" title="민트" onclick="app.memos.setColor(document.getElementById('calendarMemoDate').value,'mint')"></button><button type="button" class="memo-tone-swatch tone-peach" data-tone="peach" aria-label="피치 색상" aria-pressed="false" title="피치" onclick="app.memos.setColor(document.getElementById('calendarMemoDate').value,'peach')"></button><button type="button" class="memo-tone-swatch tone-sky" data-tone="sky" aria-label="스카이 색상" aria-pressed="false" title="스카이" onclick="app.memos.setColor(document.getElementById('calendarMemoDate').value,'sky')"></button><button type="button" class="memo-tone-swatch tone-sand" data-tone="sand" aria-label="샌드 색상" aria-pressed="false" title="샌드" onclick="app.memos.setColor(document.getElementById('calendarMemoDate').value,'sand')"></button></div><label style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--ink-soft);">날짜 <input type="date" id="calendarMemoDate" onchange="app.memos.selectCalendarDate(this.value)" style="padding:6px 8px;border:1px solid var(--line);border-radius:9px;background:var(--paper-raised);color:var(--ink);"></label></div>
       </div>
       <textarea id="calendarMemoInput" class="shared-memo-input" placeholder="이 날짜에 기억할 내용이나 짧은 메모를 적어보세요." oninput="app.memos.saveForDate(document.getElementById('calendarMemoDate').value,this.value)"></textarea>
       <div class="shared-memo-meta"><span>입력하면 자동 저장돼요</span><span id="calendarMemoCount">0자</span></div>
     </section>
+    </div>
 
     <div class="calendar-grid">
       <div class="day-name sun">일</div><div class="day-name">월</div><div class="day-name">화</div>
@@ -1028,7 +1055,8 @@
       </div>
       <div class="right-col">
         <div class="box-panel shared-memo-card" id="plannerMemoPanel">
-          <div class="shared-memo-head"><div><h2 class="shared-memo-title">📝 날짜 메모</h2><div class="shared-memo-hint">달력과 일기에서 같은 메모를 볼 수 있어요.</div></div></div>
+          <div class="shared-memo-head"><div><h2 class="shared-memo-title">📝 날짜 메모</h2><div class="shared-memo-hint">달력과 일기에서 같은 메모를 볼 수 있어요.</div></div><div class="memo-tone-picker" role="group" aria-label="메모 색상"><button type="button" class="memo-tone-swatch tone-lavender" data-tone="lavender" aria-label="라벤더 색상" aria-pressed="false" title="라벤더" onclick="app.memos.setColor(app.selectedDateStr,'lavender')"></button><button type="button" class="memo-tone-swatch tone-mint" data-tone="mint" aria-label="민트 색상" aria-pressed="false" title="민트" onclick="app.memos.setColor(app.selectedDateStr,'mint')"></button><button type="button" class="memo-tone-swatch tone-peach" data-tone="peach" aria-label="피치 색상" aria-pressed="false" title="피치" onclick="app.memos.setColor(app.selectedDateStr,'peach')"></button><button type="button" class="memo-tone-swatch tone-sky" data-tone="sky" aria-label="스카이 색상" aria-pressed="false" title="스카이" onclick="app.memos.setColor(app.selectedDateStr,'sky')"></button><button type="button" class="memo-tone-swatch tone-sand" data-tone="sand" aria-label="샌드 색상" aria-pressed="false" title="샌드" onclick="app.memos.setColor(app.selectedDateStr,'sand')"></button></div></div>
+          <div class="shared-memo-head"><div><h2 class="shared-memo-title">📝 날짜 메모</h2><div class="shared-memo-hint">달력과 일기에서 같은 메모를 볼 수 있어요.</div></div><div class="memo-tone-picker" role="group" aria-label="메모 색상"><button type="button" class="memo-tone-swatch tone-lavender" data-tone="lavender" aria-label="라벤더 색상" aria-pressed="false" title="라벤더" onclick="app.memos.setColor(app.selectedDateStr,'lavender')"></button><button type="button" class="memo-tone-swatch tone-mint" data-tone="mint" aria-label="민트 색상" aria-pressed="false" title="민트" onclick="app.memos.setColor(app.selectedDateStr,'mint')"></button><button type="button" class="memo-tone-swatch tone-peach" data-tone="peach" aria-label="피치 색상" aria-pressed="false" title="피치" onclick="app.memos.setColor(app.selectedDateStr,'peach')"></button><button type="button" class="memo-tone-swatch tone-sky" data-tone="sky" aria-label="스카이 색상" aria-pressed="false" title="스카이" onclick="app.memos.setColor(app.selectedDateStr,'sky')"></button><button type="button" class="memo-tone-swatch tone-sand" data-tone="sand" aria-label="샌드 색상" aria-pressed="false" title="샌드" onclick="app.memos.setColor(app.selectedDateStr,'sand')"></button></div></div>
           <textarea id="plannerMemoInput" class="shared-memo-input" placeholder="이 날짜에 기억할 내용이나 짧은 메모를 적어보세요." oninput="app.memos.saveForDate(app.selectedDateStr,this.value)"></textarea>
           <div class="shared-memo-meta"><span>입력하면 자동 저장돼요</span><span id="plannerMemoCount">0자</span></div>
         </div>
@@ -1112,13 +1140,17 @@
       <button onclick="app.ui.showCalendar()">🏠 캘린더로 이동</button>
     </div>
     <div class="box-panel">
-      <div class="diary-quote" id="diaryQuote"></div>
-      <input type="text" id="diaryTitle" class="diary-title-input" placeholder="오늘 일기의 제목을 적어보세요 ✍️" onchange="app.ui.saveDiary(false)">
-      <textarea class="diary-textarea" id="diaryTextarea" placeholder="오늘 하루는 어땠나요? 자유롭게 적어보세요 ✍️" onchange="app.ui.saveDiary(false)"></textarea>
-      <div class="shared-memo-card" style="margin-top:14px;margin-bottom:8px;padding:14px 15px;">
-        <div class="shared-memo-head"><div><h2 class="shared-memo-title">📝 날짜 메모</h2><div class="shared-memo-hint">달력·데일리에서도 같은 메모를 볼 수 있어요.</div></div></div>
-        <textarea id="diaryMemoInput" class="shared-memo-input" placeholder="일기와 별도로 기억할 일을 메모해두세요." oninput="app.memos.saveForDate(app.diaryDateStr,this.value)"></textarea>
-        <div class="shared-memo-meta"><span>입력하면 자동 저장돼요</span><span id="diaryMemoCount">0자</span></div>
+      <div class="diary-writing-grid">
+        <div class="diary-main-writing">
+          <div class="diary-quote" id="diaryQuote"></div>
+          <input type="text" id="diaryTitle" class="diary-title-input" placeholder="오늘 일기의 제목을 적어보세요 ✍️" onchange="app.ui.saveDiary(false)">
+          <textarea class="diary-textarea" id="diaryTextarea" placeholder="오늘 하루는 어땠나요? 자유롭게 적어보세요 ✍️" onchange="app.ui.saveDiary(false)"></textarea>
+        </div>
+        <section class="shared-memo-card diary-memo-card" id="diaryMemoPanel" aria-label="날짜 메모">
+          <div class="shared-memo-head"><div><h2 class="shared-memo-title">📝 날짜 메모</h2><div class="shared-memo-hint">달력·데일리에서도 같은 메모를 볼 수 있어요.</div></div><div class="memo-tone-picker" role="group" aria-label="메모 색상"><button type="button" class="memo-tone-swatch tone-lavender" data-tone="lavender" aria-label="라벤더 색상" aria-pressed="false" title="라벤더" onclick="app.memos.setColor(app.diaryDateStr,'lavender')"></button><button type="button" class="memo-tone-swatch tone-mint" data-tone="mint" aria-label="민트 색상" aria-pressed="false" title="민트" onclick="app.memos.setColor(app.diaryDateStr,'mint')"></button><button type="button" class="memo-tone-swatch tone-peach" data-tone="peach" aria-label="피치 색상" aria-pressed="false" title="피치" onclick="app.memos.setColor(app.diaryDateStr,'peach')"></button><button type="button" class="memo-tone-swatch tone-sky" data-tone="sky" aria-label="스카이 색상" aria-pressed="false" title="스카이" onclick="app.memos.setColor(app.diaryDateStr,'sky')"></button><button type="button" class="memo-tone-swatch tone-sand" data-tone="sand" aria-label="샌드 색상" aria-pressed="false" title="샌드" onclick="app.memos.setColor(app.diaryDateStr,'sand')"></button></div></div>
+          <textarea id="diaryMemoInput" class="shared-memo-input" placeholder="일기와 별도로 기억할 일을 메모해두세요." oninput="app.memos.saveForDate(app.diaryDateStr,this.value)"></textarea>
+          <div class="shared-memo-meta"><span>입력하면 자동 저장돼요</span><span id="diaryMemoCount">0자</span></div>
+        </section>
       </div>
       <h3 class="box-title" style="margin-top:18px; margin-bottom:10px; padding-bottom:8px;">📷 오늘의 사진</h3>
       <div class="diary-photo-grid" id="diaryPhotoGrid"></div>
@@ -2949,15 +2981,29 @@
     syncTimer: null,
     read(date) { return String((app.dailyData[date]||{}).memo||''); },
     updateCount(id,value) { const node=document.getElementById(id);if(node)node.textContent=String(value||'').length+'자'; },
+    paintTone(rootId,date) {
+      const root=document.getElementById(rootId);if(!root)return;
+      const color=(app.dailyData[date]||{}).memoColor||'lavender';root.dataset.memoDate=date;root.dataset.memoTone=color;
+      root.querySelectorAll('.memo-tone-swatch').forEach(btn=>btn.setAttribute('aria-pressed',String(btn.dataset.tone===color)));
+    },
+    setColor(date,color) {
+      if(!date||!['lavender','mint','peach','sky','sand'].includes(color))return;
+      const entry=app.dailyData[date]||{};entry.memoColor=color;app.dailyData[date]=entry;
+      localStorage.setItem('appDailyData',JSON.stringify(app.dailyData));
+      ['calendarMemoPanel','plannerMemoPanel','diaryMemoPanel'].forEach(id=>{const root=document.getElementById(id);if(root&&root.dataset.memoDate===date)this.paintTone(id,date);});
+      if(app.cloud&&app.cloud.queuePush)app.cloud.queuePush();
+      if(app.ui&&document.getElementById('calendarDays'))app.ui.renderCalendar();
+    },
     renderCalendarPanel() {
       const date=this.calendarDate||app.todayStr(),picker=document.getElementById('calendarMemoDate'),input=document.getElementById('calendarMemoInput');
       if(picker)picker.value=date;
+      this.paintTone('calendarMemoPanel',date);
       if(input){input.dataset.memoDate=date;input.value=this.read(date);this.autoResize(input);}
       this.updateCount('calendarMemoCount',this.read(date));
     },
     selectCalendarDate(date) { if(!date)return;this.calendarDate=date;this.renderCalendarPanel(); },
-    renderPlanner(date) { const input=document.getElementById('plannerMemoInput');if(input){input.dataset.memoDate=date;input.value=this.read(date);this.autoResize(input);}this.updateCount('plannerMemoCount',this.read(date)); },
-    renderDiary(date) { const input=document.getElementById('diaryMemoInput');if(input){input.dataset.memoDate=date;input.value=this.read(date);this.autoResize(input);}this.updateCount('diaryMemoCount',this.read(date)); },
+    renderPlanner(date) { this.paintTone('plannerMemoPanel',date);const input=document.getElementById('plannerMemoInput');if(input){input.dataset.memoDate=date;input.value=this.read(date);this.autoResize(input);}this.updateCount('plannerMemoCount',this.read(date)); },
+    renderDiary(date) { this.paintTone('diaryMemoPanel',date);const input=document.getElementById('diaryMemoInput');if(input){input.dataset.memoDate=date;input.value=this.read(date);this.autoResize(input);}this.updateCount('diaryMemoCount',this.read(date)); },
     autoResize(input) {
       if(!input)return;
       input.style.height='auto';
