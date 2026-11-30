@@ -719,13 +719,14 @@
   .calendar-workspace-grid { display:grid; grid-template-columns:minmax(0,1.18fr) minmax(320px,.82fr); align-items:stretch; gap:16px; margin-bottom:18px; }
   .calendar-workspace-grid > .box-panel { min-width:0; height:100%; }
   .calendar-workspace-grid .quick-schedule-card { margin:0; height:100%; }
-  .shared-memo-card { --memo-accent:#8173e6; --memo-tint:rgba(129,115,230,.10); width:100%; max-width:none; padding:16px 18px; margin:0; border:1px solid color-mix(in srgb,var(--memo-accent) 28%,var(--line)); border-radius:20px; background:linear-gradient(145deg,var(--memo-tint),var(--paper-raised) 76%); box-shadow:0 10px 30px rgba(36,40,64,.06),inset 0 1px rgba(255,255,255,.7); transition:background .25s,border-color .25s,box-shadow .25s; }
-  .shared-memo-card[data-memo-tone="lavender"] { --memo-accent:#8173e6; --memo-tint:rgba(129,115,230,.11); }
-  .shared-memo-card[data-memo-tone="mint"] { --memo-accent:#239b78; --memo-tint:rgba(48,181,139,.12); }
-  .shared-memo-card[data-memo-tone="peach"] { --memo-accent:#cf705c; --memo-tint:rgba(233,141,120,.14); }
-  .shared-memo-card[data-memo-tone="sky"] { --memo-accent:#347db5; --memo-tint:rgba(78,155,215,.13); }
-  .shared-memo-card[data-memo-tone="sand"] { --memo-accent:#a77b35; --memo-tint:rgba(201,154,82,.15); }
-  body.dark .shared-memo-card { background:linear-gradient(145deg,color-mix(in srgb,var(--memo-accent) 16%,var(--paper-raised)),var(--paper-raised) 80%); }
+  .shared-memo-card { --memo-accent:#7466d7; --memo-paper:#f3f0ff; position:relative; width:100%; max-width:none; padding:17px 18px; margin:0; overflow:hidden; border:1px solid color-mix(in srgb,var(--memo-accent) 30%,var(--line)); border-radius:20px; background:linear-gradient(145deg,var(--memo-paper),color-mix(in srgb,var(--memo-paper) 32%,var(--paper-raised))) !important; box-shadow:0 12px 30px rgba(36,40,64,.08),inset 0 1px rgba(255,255,255,.85); transition:background .25s,border-color .25s,box-shadow .25s; }
+  .shared-memo-card[data-memo-tone="lavender"] { --memo-accent:#7466d7; --memo-paper:#f1edff; }
+  .shared-memo-card[data-memo-tone="mint"] { --memo-accent:#168766; --memo-paper:#e8f8f1; }
+  .shared-memo-card[data-memo-tone="peach"] { --memo-accent:#c96f59; --memo-paper:#fff0e9; }
+  .shared-memo-card[data-memo-tone="sky"] { --memo-accent:#347cae; --memo-paper:#eaf5fc; }
+  .shared-memo-card[data-memo-tone="sand"] { --memo-accent:#9a702d; --memo-paper:#fbf3df; }
+  .shared-memo-input { background:var(--memo-paper,var(--paper-raised)) !important; border-color:color-mix(in srgb,var(--memo-accent) 24%,var(--line)); box-shadow:inset 0 1px 3px rgba(40,40,70,.035); }
+  body.dark .shared-memo-card { --memo-paper:color-mix(in srgb,var(--memo-accent) 22%,var(--paper-raised)); background:linear-gradient(145deg,color-mix(in srgb,var(--memo-accent) 18%,var(--paper-raised)),var(--paper-raised) 88%) !important; box-shadow:0 12px 30px rgba(0,0,0,.22),inset 0 1px rgba(255,255,255,.04); }
   .memo-tone-picker { display:flex; align-items:center; gap:8px; flex-shrink:0; }
   .memo-tone-swatch { width:19px; height:19px; min-height:19px; padding:0; border:2px solid rgba(255,255,255,.9); border-radius:50%; box-shadow:0 1px 5px rgba(25,30,55,.2); transition:transform .18s,box-shadow .18s; }
   .memo-tone-swatch:hover { transform:scale(1.12); }
@@ -2967,8 +2968,7 @@
           const diaryEntry = this.getDiaryEntry(dateStr);
           const diaryHasTitle = diaryEntry.title && diaryEntry.title.trim() !== '', diaryHasText = diaryEntry.text && diaryEntry.text.trim() !== '', diaryHasPhotos = diaryEntry.photos && diaryEntry.photos.length > 0;
           if (diaryHasTitle || diaryHasText || diaryHasPhotos) { let preview = diaryHasTitle ? diaryEntry.title.trim() : (diaryHasText ? diaryEntry.text.trim().split('\n')[0] : ''); if (preview.length > 16) preview = preview.slice(0, 16) + '…'; if (!preview) preview = `사진 ${diaryEntry.photos.length}장`; extraHtml += `<div class="diary-indicator" onclick="event.stopPropagation(); app.ui.openDiary('${dateStr}', 'calendarView')">📓 ${this.escapeHtml(preview)}</div>`; }
-          const calendarMemo=String((app.dailyData[dateStr]||{}).memo||'').trim();
-          if(calendarMemo){const memoPreview=calendarMemo.replace(/\s+/g,' ');extraHtml+=`<button type="button" class="memo-calendar-indicator" data-memo-tone="${(app.dailyData[dateStr]||{}).memoColor||'lavender'}" data-memo-date="${dateStr}" title="날짜 메모 열기" onclick="event.stopPropagation();app.memos.focusCalendar('${dateStr}')">📝 ${this.escapeHtml(memoPreview.length>34?memoPreview.slice(0,34)+'…':memoPreview)}</button>`;}
+          // 메모는 일정 표시와 분리하고 메모장 카드에서만 확인합니다.
           grid.innerHTML += `<div class="${classes}" onclick="app.ui.showPlanner('${dateStr}')"><span ${dateStyle}>${day}</span>${wxHtml}${progressBadge}${extraHtml}</div>`;
         }
       }
@@ -2993,7 +2993,6 @@
       localStorage.setItem('appDailyData',JSON.stringify(app.dailyData));
       ['calendarMemoPanel','plannerMemoPanel','diaryMemoPanel'].forEach(id=>{const root=document.getElementById(id);if(root&&root.dataset.memoDate===date)this.paintTone(id,date);});
       if(app.cloud&&app.cloud.queuePush)app.cloud.queuePush();
-      if(app.ui&&document.getElementById('calendarDays'))app.ui.renderCalendar();
     },
     renderCalendarPanel() {
       const date=this.calendarDate||app.todayStr(),picker=document.getElementById('calendarMemoDate'),input=document.getElementById('calendarMemoInput');
