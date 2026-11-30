@@ -1326,8 +1326,26 @@
       window.addEventListener('focus', () => { this.timer.catchUp(); this.timer.updateDisplay(); });
       window.addEventListener('beforeunload', (e) => { if (this.timer.isRunning) { e.preventDefault(); e.returnValue = ''; } });
 
+      let lastTKeyAt = 0;
       document.addEventListener('keydown', (e) => {
-        if (e.ctrlKey || e.altKey || e.metaKey) return;
+        if (e.ctrlKey || e.altKey || e.metaKey || e.repeat || e.isComposing) return;
+        if (e.key.toLowerCase() === 't') {
+          const now = Date.now();
+          if (now - lastTKeyAt <= 500) {
+            lastTKeyAt = 0;
+            e.preventDefault();
+            if (document.getElementById('weatherPanelOverlay') && !document.getElementById('weatherPanelOverlay').classList.contains('hidden')) app.weather.closePanel();
+            if (document.getElementById('searchModalOverlay') && !document.getElementById('searchModalOverlay').classList.contains('hidden')) app.ui.closeSearchModal();
+            if (document.getElementById('authModalOverlay') && !document.getElementById('authModalOverlay').classList.contains('hidden')) app.cloud.closeAuthModal();
+            if (app.todos) app.todos.close();
+            this.ui.showCalendar();
+            this.ui.showToast('📅 달력으로 돌아왔어요!');
+            return;
+          }
+          lastTKeyAt = now;
+        } else {
+          lastTKeyAt = 0;
+        }
         if (e.key === 'Escape') {
           const weatherOverlay = document.getElementById('weatherPanelOverlay');
           if (weatherOverlay && !weatherOverlay.classList.contains('hidden')) { app.weather.closePanel(); return; }
