@@ -899,6 +899,11 @@
   .opportunity-tag.changed { background:#e7f7ee; color:#247a53; }
   .opportunity-empty { padding:22px; text-align:center; border:1px dashed var(--line,#dce1e8); border-radius:14px; color:var(--ink-soft,#68758b); font-size:13px; }
   @media(max-width:600px){.opportunity-card{padding:16px;border-radius:18px}.opportunity-form{grid-template-columns:1fr;padding:12px}.opportunity-form .wide{grid-column:auto}.opportunity-item{grid-template-columns:1fr}.opportunity-head h2{font-size:19px}}
+
+  /* 달력 요일 헤더: 배경과 분리되는 또렷한 캡슐형 라벨 */
+  .day-name { display:flex; align-items:center; justify-content:center; min-height:32px; margin-bottom:2px; padding:7px 4px!important; border:1px solid var(--line); border-radius:11px; background:var(--paper-raised)!important; color:var(--ink-soft)!important; box-shadow:0 3px 10px rgba(47,42,61,.07); font-size:clamp(10px,.8vw,12px)!important; font-weight:800; letter-spacing:.04em!important; text-transform:none; }
+  .day-name.sun { color:#c85d78!important; background:color-mix(in srgb,#ef8fb3 12%,var(--paper-raised))!important; border-color:color-mix(in srgb,#ef8fb3 28%,var(--line)); }
+  .day-name.sat { color:#4c82c8!important; background:color-mix(in srgb,#78a9e8 12%,var(--paper-raised))!important; border-color:color-mix(in srgb,#78a9e8 28%,var(--line)); }
 </style>
 </head>
 <body>
