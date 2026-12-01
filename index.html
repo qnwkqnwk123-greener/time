@@ -1385,7 +1385,8 @@
       this.events = []; this.dailyData = {}; this.monthlyData = {}; this.diary = {}; this.recurringTasks = {};
       this.coachLog = {}; this.coachProfile = { goals: [], tone: 'balanced' };
       this.settings = { start: 6, end: 24, notificationsEnabled: false };
-      ['appEvents', 'appDailyData', 'appMonthlyData', 'appDiary', 'appRecurringTasks', 'appCoachLog', 'appCoachProfile', 'appSettings'].forEach(k => localStorage.removeItem(k));
+      ['appEvents', 'appDailyData', 'appMonthlyData', 'appDiary', 'appRecurringTasks', 'appCoachLog', 'appCoachProfile', 'appSettings', 'appTodos', 'appOpportunities'].forEach(k => localStorage.removeItem(k));
+      if (this.todos) { this.todos.items = []; this.todos.drafts = []; }
       this.store.set('streakBadges', []);
       this.ui.renderCalendar();
       if (this.selectedDateStr && !document.getElementById('plannerView').classList.contains('hidden')) this.ui.loadPlannerData();
@@ -2436,6 +2437,9 @@
       init() {
         if (!window.firebaseConfig || !window.firebaseConfig.apiKey || window.firebaseConfig.apiKey === 'YOUR_API_KEY') { console.warn('☁️ Firebase 설정이 비어있어 로그인 기능이 꺼져있어요.'); app.ui.hideLoginGate(); return; }
         const guestSession = sessionStorage.getItem('rememberGuestSession') === 'true';
+        if (guestSession && sessionStorage.getItem('guestDataIsolated') !== 'true') {
+          app.resetLocalWorkingData(); localStorage.removeItem('lastLoggedInUid'); sessionStorage.setItem('guestDataIsolated', 'true');
+        }
         if (!guestSession) app.ui.showLoginGate();
         try {
           firebase.initializeApp(window.firebaseConfig);
@@ -2445,33 +2449,57 @@
         } catch (e) { console.error('Firebase 초기화 실패', e); app.ui.hideLoginGate(); }
       },
       requireReady() { if (this.ready) return true; app.ui.showToast('☁️ 클라우드 로그인이 아직 설정되지 않았어요.'); return false; },
+      prepareAuthFlow() { const wasGuest=sessionStorage.getItem('rememberGuestSession')==='true'; sessionStorage.removeItem('rememberGuestSession'); sessionStorage.removeItem('guestDataIsolated'); return wasGuest; },
+      restoreGuestFlow(wasGuest) { if (wasGuest && !this.user) { sessionStorage.setItem('rememberGuestSession','true'); sessionStorage.setItem('guestDataIsolated','true'); } },
+      async enterGuestMode() {
+        sessionStorage.setItem('rememberGuestSession','true'); sessionStorage.setItem('guestDataIsolated','true');
+        if (this.unsubscribeSnapshot) { this.unsubscribeSnapshot(); this.unsubscribeSnapshot=null; }
+        if (this.pushTimer) { clearTimeout(this.pushTimer); this.pushTimer=null; }
+        this.pendingRemoteData=null;
+        try { if (this.auth && this.auth.currentUser) await this.auth.signOut(); }
+        catch (e) { sessionStorage.removeItem('rememberGuestSession'); sessionStorage.removeItem('guestDataIsolated'); app.ui.showLoginGate(); app.ui.showLoginGateForm(); app.ui.showToast('계정 로그아웃에 실패했어요. 게스트로 전환하지 않았습니다.'); return; }
+        this.user=null; localStorage.removeItem('lastLoggedInUid'); app.resetLocalWorkingData();
+        this.closeAuthModal(); app.ui.hideLoginGate(); app.ui.showToast('👀 개인 계정에서 로그아웃하고 게스트 모드로 전환했어요.');
+      },
       openAuthModal() { document.getElementById('authModalOverlay').classList.remove('hidden'); document.getElementById('authErrorMsg').textContent = ''; },
       closeAuthModal() { document.getElementById('authModalOverlay').classList.add('hidden'); },
       async signInGoogle(context) {
         if (!this.requireReady()) return;
+        const wasGuest=this.prepareAuthFlow();
         try { const provider = new firebase.auth.GoogleAuthProvider(); await this.auth.signInWithPopup(provider); if (context === 'modal') this.closeAuthModal(); }
-        catch (e) { const msg = this.errorMessage(e); if (context === 'gate') this.setFieldError('gateErrorMsg', msg); else app.ui.showToast(msg); }
+        catch (e) { this.restoreGuestFlow(wasGuest); const msg = this.errorMessage(e); if (context === 'gate') this.setFieldError('gateErrorMsg', msg); else app.ui.showToast(msg); }
       },
       async signInEmail(context) {
         if (!this.requireReady()) return;
         const emailId = context === 'gate' ? 'gateEmailInput' : 'authEmailInput', pwId = context === 'gate' ? 'gatePasswordInput' : 'authPasswordInput', errId = context === 'gate' ? 'gateErrorMsg' : 'authErrorMsg';
         const email = document.getElementById(emailId).value.trim(), pw = document.getElementById(pwId).value;
         if (!email || !pw) return this.setFieldError(errId, '이메일과 비밀번호를 입력해주세요.');
+        const wasGuest=this.prepareAuthFlow();
         try { await this.auth.signInWithEmailAndPassword(email, pw); if (context === 'modal') this.closeAuthModal(); }
-        catch (e) { this.setFieldError(errId, this.errorMessage(e)); }
+        catch (e) { this.restoreGuestFlow(wasGuest); this.setFieldError(errId, this.errorMessage(e)); }
       },
       async signUpEmail(context) {
         if (!this.requireReady()) return;
         const emailId = context === 'gate' ? 'gateEmailInput' : 'authEmailInput', pwId = context === 'gate' ? 'gatePasswordInput' : 'authPasswordInput', errId = context === 'gate' ? 'gateErrorMsg' : 'authErrorMsg';
         const email = document.getElementById(emailId).value.trim(), pw = document.getElementById(pwId).value;
         if (!email || !pw) return this.setFieldError(errId, '이메일과 비밀번호를 입력해주세요.');
+        const wasGuest=this.prepareAuthFlow();
         try { await this.auth.createUserWithEmailAndPassword(email, pw); if (context === 'modal') this.closeAuthModal(); app.ui.showToast('🎉 가입 완료!'); }
-        catch (e) { this.setFieldError(errId, this.errorMessage(e)); }
+        catch (e) { this.restoreGuestFlow(wasGuest); this.setFieldError(errId, this.errorMessage(e)); }
       },
       async signOut() { if (!this.requireReady()) return; if (this.unsubscribeSnapshot) { this.unsubscribeSnapshot(); this.unsubscribeSnapshot = null; } await this.auth.signOut(); app.ui.showToast('로그아웃했어요.'); },
       errorMessage(e) { const map = { 'auth/wrong-password': '비밀번호가 올바르지 않아요.', 'auth/user-not-found': '가입되지 않은 이메일이에요.', 'auth/email-already-in-use': '이미 가입된 이메일이에요.', 'auth/weak-password': '비밀번호는 6자 이상이어야 해요.', 'auth/invalid-email': '이메일 형식이 올바르지 않아요.' }; return map[e.code] || e.message || '로그인에 실패했어요.'; },
       setFieldError(elId, msg) { const el = document.getElementById(elId); if (el) el.textContent = msg; },
       async onAuthChanged(user) {
+        if (user && sessionStorage.getItem('rememberGuestSession') === 'true') {
+          this.user=null;
+          if (this.unsubscribeSnapshot) { this.unsubscribeSnapshot(); this.unsubscribeSnapshot=null; }
+          if (this.pushTimer) { clearTimeout(this.pushTimer); this.pushTimer=null; }
+          this.pendingRemoteData=null;
+          try { await this.auth.signOut(); }
+          catch (e) { console.error('게스트 모드 계정 로그아웃 실패', e); app.ui.showLoginGate(); app.ui.showLoginGateForm(); app.ui.showToast('게스트 전환을 위해 계정 로그아웃이 필요해요.'); }
+          return;
+        }
         this.user = user;
         const btn = document.getElementById('cloudAuthBtn'), loggedOutBox = document.getElementById('authLoggedOutBox'), loggedInBox = document.getElementById('authLoggedInBox');
         app.ui.resolveLoginGate(user);
@@ -2479,7 +2507,7 @@
           const lastUid = localStorage.getItem('lastLoggedInUid');
           if (lastUid !== user.uid) app.resetLocalWorkingData();
           localStorage.setItem('lastLoggedInUid', user.uid);
-          localStorage.removeItem('loginGateSkipped'); sessionStorage.removeItem('rememberGuestSession');
+          localStorage.removeItem('loginGateSkipped'); sessionStorage.removeItem('rememberGuestSession'); sessionStorage.removeItem('guestDataIsolated');
           if (btn) btn.textContent = '☁️ ' + (user.email ? user.email.split('@')[0] : '로그인됨');
           if (loggedOutBox) loggedOutBox.classList.add('hidden'); if (loggedInBox) loggedInBox.classList.remove('hidden');
           const emailEl = document.getElementById('authUserEmail'); if (emailEl) emailEl.textContent = user.email || '사용자';
@@ -2491,8 +2519,12 @@
           if (this.unsubscribeSnapshot) { this.unsubscribeSnapshot(); this.unsubscribeSnapshot = null; }
         }
       },
-      docRef() { return this.db.collection('plannerUsers').doc(this.user.uid); },
+      docRef() {
+        if (!this.user || !this.auth || !this.auth.currentUser || this.auth.currentUser.uid !== this.user.uid || sessionStorage.getItem('rememberGuestSession') === 'true') throw new Error('인증된 사용자 데이터 경로가 아닙니다.');
+        return this.db.collection('plannerUsers').doc(this.user.uid);
+      },
       async pullThenListen() {
+        if (!this.user || sessionStorage.getItem('rememberGuestSession') === 'true') return;
         const statusEl = document.getElementById('authSyncStatus');
         try {
           const snap = await this.docRef().get();
@@ -2529,9 +2561,9 @@
         app.ui.syncNotificationUI(); app.ui.renderCalendar();
         if (app.selectedDateStr && !document.getElementById('plannerView').classList.contains('hidden')) app.ui.loadPlannerData();
       },
-      queuePush() { if (!this.ready || !this.user) return; if (this.pushTimer) clearTimeout(this.pushTimer); this.pushTimer = setTimeout(() => this.pushToCloud(), 1200); },
+      queuePush() { if (!this.ready || !this.user || sessionStorage.getItem('rememberGuestSession') === 'true') return; if (this.pushTimer) clearTimeout(this.pushTimer); this.pushTimer = setTimeout(() => this.pushToCloud(), 1200); },
       async pushToCloud() {
-        if (!this.ready || !this.user) return;
+        if (!this.ready || !this.user || sessionStorage.getItem('rememberGuestSession') === 'true') return;
         if (!this.deviceId) { this.deviceId = app.store.get('cloudDeviceId', null) || (Date.now().toString(36) + Math.random().toString(36).slice(2)); app.store.set('cloudDeviceId', this.deviceId); }
         const payload = { deviceId: this.deviceId };
         this.SYNC_KEYS.forEach(key => { try { payload[key] = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { payload[key] = null; } });
@@ -2546,7 +2578,7 @@
       showLoginGateForm() { const loading = document.getElementById('loginGateLoading'), form = document.getElementById('loginGateForm'); if (loading) loading.classList.add('hidden'); if (form) form.classList.remove('hidden'); },
       hideLoginGate() { const gate = document.getElementById('loginGateView'); document.body.classList.remove('login-required'); if (gate) gate.classList.add('hidden'); },
       resolveLoginGate(user) { if (user) { this.hideLoginGate(); return; } const gate = document.getElementById('loginGateView'); if (gate && !gate.classList.contains('hidden')) this.showLoginGateForm(); },
-      skipLogin() { sessionStorage.setItem('rememberGuestSession', 'true'); this.hideLoginGate(); this.showToast('👀 게스트 모드로 시작했어요.'); },
+      skipLogin() { app.cloud.enterGuestMode(); },
       toggleCollapse(panelId) { const panel = document.getElementById(panelId); if (!panel) return; panel.classList.toggle('collapsed'); app.haptic(8); },
       updatePanelSummaries() {
         const data = app.dailyData[app.selectedDateStr] || {}, monthly = app.getMonthlyBucket(app.selectedDateStr);
