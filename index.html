@@ -827,7 +827,11 @@
   @media(max-width:900px){.calendar-workspace-grid{grid-template-columns:minmax(0,1fr)}.diary-writing-grid{grid-template-columns:minmax(0,1fr)}.diary-memo-card{position:static}}
   @media(max-width:600px){.shared-memo-card{padding:13px 12px;border-radius:16px}.shared-memo-head{align-items:flex-start}.shared-memo-tools{gap:7px}.memo-tone-picker{gap:6px}.memo-tone-swatch{width:17px;height:17px;min-height:17px}.calendar-workspace-grid{gap:12px;margin-bottom:12px}}
 
-  .shared-memo-head { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px; }
+  .shared-memo-head { display:grid; grid-template-columns:minmax(0,1fr); align-items:stretch; gap:9px; margin-bottom:11px; padding-bottom:10px; border-bottom:1px solid var(--line); }
+  .shared-memo-head > div:first-child { min-width:0; }
+  .shared-memo-tools, .shared-memo-head > .memo-tone-picker { display:flex; width:100%; align-items:center; justify-content:flex-end; gap:10px; padding:6px 9px; border:1px solid color-mix(in srgb,var(--memo-accent) 14%,var(--line)); border-radius:12px; background:color-mix(in srgb,var(--memo-accent) 6%,var(--paper-raised)); }
+  .shared-memo-tools { justify-content:space-between; }
+  .shared-memo-tools > label { margin-left:auto; }
   .shared-memo-title { margin:0; font-size:15px; color:var(--memo-accent,var(--accent-deep)); }
   .shared-memo-hint { color:var(--ink-soft); font-size:10px; }
   .shared-memo-input { display:block; width:100%; min-height:84px; max-height:min(52vh,480px); resize:none; overflow-y:hidden; padding:11px 13px; border:1px solid var(--line); border-radius:12px; background:var(--paper-raised); color:var(--ink); font:inherit; line-height:1.6; white-space:pre-wrap; overflow-wrap:anywhere; transition:height .12s ease; }
