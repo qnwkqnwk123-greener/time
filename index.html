@@ -1385,8 +1385,13 @@
       this.events = []; this.dailyData = {}; this.monthlyData = {}; this.diary = {}; this.recurringTasks = {};
       this.coachLog = {}; this.coachProfile = { goals: [], tone: 'balanced' };
       this.settings = { start: 6, end: 24, notificationsEnabled: false };
-      ['appEvents', 'appDailyData', 'appMonthlyData', 'appDiary', 'appRecurringTasks', 'appCoachLog', 'appCoachProfile', 'appSettings', 'appTodos', 'appOpportunities'].forEach(k => localStorage.removeItem(k));
+      ['appEvents', 'appDailyData', 'appMonthlyData', 'appDiary', 'appRecurringTasks', 'appCoachLog', 'appCoachProfile', 'appSettings', 'appTodos', 'appOpportunities', 'weatherHome', 'weatherCompare', 'weatherActive', 'weatherLocation'].forEach(k => localStorage.removeItem(k));
       if (this.todos) { this.todos.items = []; this.todos.drafts = []; }
+      if (this.weather) {
+        this.weather.cities.home = { lat:37.5665, lon:126.9780, name:'서울' }; this.weather.cities.compare = null; this.weather.active = 'home';
+        this.weather.data = { home:null, compare:null }; if (this.weather.airData) this.weather.airData = { home:null, compare:null }; this.weather.dailyCache = {};
+        if (this.weather.initialized) { this.weather.renderCityChips(); this.weather.fetchAll(); }
+      }
       this.store.set('streakBadges', []);
       this.ui.renderCalendar();
       if (this.selectedDateStr && !document.getElementById('plannerView').classList.contains('hidden')) this.ui.loadPlannerData();
@@ -1990,26 +1995,25 @@
       scrollToNow(strip) { const el = strip && strip.querySelector('.now'); if (el) strip.scrollLeft = el.offsetLeft - (strip.clientWidth - el.offsetWidth) / 2; },
       airData: { home: null, compare: null },
       async init() {
-        const legacy = JSON.parse(localStorage.getItem('weatherLocation') || 'null');
-        const savedHome = JSON.parse(localStorage.getItem('weatherHome') || 'null');
-        this.cities.compare = JSON.parse(localStorage.getItem('weatherCompare') || 'null');
-        this.active = localStorage.getItem('weatherActive') || 'home';
+        const guestSession = sessionStorage.getItem('rememberGuestSession') === 'true';
+        const legacy = guestSession ? null : JSON.parse(localStorage.getItem('weatherLocation') || 'null');
+        const savedHome = guestSession ? null : JSON.parse(localStorage.getItem('weatherHome') || 'null');
+        this.cities.compare = guestSession ? null : JSON.parse(localStorage.getItem('weatherCompare') || 'null');
+        this.active = guestSession ? 'home' : (localStorage.getItem('weatherActive') || 'home');
         if (this.active === 'compare' && !this.cities.compare) this.active = 'home';
-        if (savedHome || legacy) this.cities.home = savedHome || legacy;
-        else {
-          this.cities.home = { lat: 37.5665, lon: 126.9780, name: "서울" };
+        this.cities.home = savedHome || legacy || { lat:37.5665, lon:126.9780, name:'서울' };
+        if (!guestSession && !savedHome && !legacy) {
           try {
             const res = await app.fetchWithRetry('https://get.geojs.io/v1/ip/geo.json', {}, 1, 6000);
             const geo = await res.json();
             if (geo && geo.latitude && geo.longitude) {
-              this.cities.home = { lat: parseFloat(geo.latitude), lon: parseFloat(geo.longitude), name: geo.city || geo.region || "내 지역" };
+              this.cities.home = { lat:parseFloat(geo.latitude), lon:parseFloat(geo.longitude), name:geo.city || geo.region || '내 지역' };
               localStorage.setItem('weatherHome', JSON.stringify(this.cities.home));
             }
           } catch (e) { console.error('IP 기반 지역 추정 실패, 기본값(서울) 사용', e); app.warnNetworkIssueOnce(); }
         }
-        this.detailDateStr = this.todayStr();
-        this.renderCityChips();
-        this.fetchAll();
+        this.detailDateStr = this.todayStr(); this.initialized = true;
+        this.renderCityChips(); this.fetchAll();
       },
       async fetchAll() {
         const jobs = [this.fetchCity('home'), this.fetchAirQuality('home')];
@@ -2437,8 +2441,8 @@
       init() {
         if (!window.firebaseConfig || !window.firebaseConfig.apiKey || window.firebaseConfig.apiKey === 'YOUR_API_KEY') { console.warn('☁️ Firebase 설정이 비어있어 로그인 기능이 꺼져있어요.'); app.ui.hideLoginGate(); return; }
         const guestSession = sessionStorage.getItem('rememberGuestSession') === 'true';
-        if (guestSession && sessionStorage.getItem('guestDataIsolated') !== 'true') {
-          app.resetLocalWorkingData(); localStorage.removeItem('lastLoggedInUid'); sessionStorage.setItem('guestDataIsolated', 'true');
+        if (guestSession && sessionStorage.getItem('guestDataIsolated') !== '2') {
+          app.resetLocalWorkingData(); localStorage.removeItem('lastLoggedInUid'); sessionStorage.setItem('guestDataIsolated', '2');
         }
         if (!guestSession) app.ui.showLoginGate();
         try {
@@ -2450,9 +2454,9 @@
       },
       requireReady() { if (this.ready) return true; app.ui.showToast('☁️ 클라우드 로그인이 아직 설정되지 않았어요.'); return false; },
       prepareAuthFlow() { const wasGuest=sessionStorage.getItem('rememberGuestSession')==='true'; sessionStorage.removeItem('rememberGuestSession'); sessionStorage.removeItem('guestDataIsolated'); return wasGuest; },
-      restoreGuestFlow(wasGuest) { if (wasGuest && !this.user) { sessionStorage.setItem('rememberGuestSession','true'); sessionStorage.setItem('guestDataIsolated','true'); } },
+      restoreGuestFlow(wasGuest) { if (wasGuest && !this.user) { sessionStorage.setItem('rememberGuestSession','true'); sessionStorage.setItem('guestDataIsolated','2'); } },
       async enterGuestMode() {
-        sessionStorage.setItem('rememberGuestSession','true'); sessionStorage.setItem('guestDataIsolated','true');
+        sessionStorage.setItem('rememberGuestSession','true'); sessionStorage.setItem('guestDataIsolated','2');
         if (this.unsubscribeSnapshot) { this.unsubscribeSnapshot(); this.unsubscribeSnapshot=null; }
         if (this.pushTimer) { clearTimeout(this.pushTimer); this.pushTimer=null; }
         this.pendingRemoteData=null;
@@ -3411,7 +3415,6 @@
     ['docStart', '서류전형 시작'], ['docEnd', '서류전형 종료'],
     ['intStart', '면접 시작'], ['intEnd', '면접 종료'], ['final', '최종 합격 발표']
   ];
-  const DEFAULT_GOALS = ['2026 해양경찰 3차 최종합격', 'AI 기반 1인 사업 구축 (시험 우선)', '장기적으로 월 순소득 1,000만원'];
 
   const P = () => (app.coachProfile = app.coachProfile || { goals: [], tone: 'balanced' });
   const toDate = (s) => { const [y, m, d] = String(s).split('-').map(Number); return new Date(y, m - 1, d); };
@@ -3430,7 +3433,7 @@
   });
 
   C.sched = function () { return { ...DEFAULT_SCHED, ...(P().sched || {}) }; };
-  C.goals = function () { const g = (P().goals || []).filter(Boolean); return g.length ? g : DEFAULT_GOALS; };
+  C.goals = function () { return (P().goals || []).filter(Boolean); };
 
   const PHASES = {
     drill: {
@@ -3829,10 +3832,9 @@
   const fillD = (s, d) => String(s).replace(/\{D\}/g, d >= 0 ? chip(d) : '종료');
 
   /* ---------- 목표 저장소 ---------- */
-  const presetGoal = () => ({ id: PRESET_ID, title: '2026 해양경찰 3차 최종합격', type: 'exam', start: '2026-08-14', pack: 'coastguard' });
   C.goalList = function () {
     const p = P();
-    if (!Array.isArray(p.goalList)) { p.goalList = [presetGoal()]; p.mainGoal = PRESET_ID; saveProfile(); }
+    if (!Array.isArray(p.goalList)) { p.goalList = []; p.mainGoal = null; }
     return p.goalList;
   };
   C.activeGoals = function () { return this.goalList().filter((g) => !g.done); };
