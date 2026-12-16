@@ -483,7 +483,7 @@ body.dark .wx-tab-btn{background:rgba(255,255,255,.07)}.wx-tab-btn.active{backgr
 #toastContainer{visibility:hidden;min-width:250px;background:rgba(43,39,64,.92);color:#fff;text-align:center;border-radius:20px;padding:12px 20px;position:fixed;z-index:1000;left:50%;bottom:40px;transform:translateX(-50%);opacity:0;transition:opacity .3s,visibility .3s;font-size:13.5px;box-shadow:0 10px 25px rgba(0,0,0,.25)}
 #toastContainer.show{visibility:visible;opacity:1}
 #alarmToast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:var(--paper-raised);border:1px solid var(--line);border-radius:20px;padding:14px 20px;box-shadow:0 12px 40px rgba(0,0,0,.15);z-index:1100;display:none;max-width:90vw;width:400px}
-#alarmToast.show{display:block}.alarm-toast-body{font-size:14px;padding-right:30px}
+#alarmToast.show{display:block}.alarm-toast-body{font-size:14px;padding-right:30px}.alarm-toast-item+.alarm-toast-item{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
 .alarm-toast-close{position:absolute;top:8px;right:12px;background:transparent;border:none;font-size:18px;color:var(--ink-soft);padding:4px;box-shadow:none}
 
 /* ---------- 반응형 ---------- */
@@ -506,6 +506,28 @@ body.dark .wx-tab-btn{background:rgba(255,255,255,.07)}.wx-tab-btn.active{backgr
   .planner-coach-card-head,.planner-coach-card-body,.planner-coach-footer{padding-left:14px;padding-right:14px}.gl-row{flex-wrap:wrap}.gl-act{width:100%;justify-content:flex-end}
   .shared-memo-card{padding:13px 12px;border-radius:16px}.hot-issue-panel{padding:16px;border-radius:20px}
 }
+
+/* ---------- 🔔 알림 설정 ---------- */
+.notify-card{width:min(660px,96vw);max-height:90vh;overflow:auto;background:var(--paper-raised);color:var(--ink);border-radius:26px;padding:22px;box-shadow:0 24px 80px rgba(9,16,32,.3)}
+.notify-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px}.notify-head h2{font-size:21px;margin:0 0 4px}
+.notify-master{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;border-radius:18px;background:linear-gradient(135deg,var(--accent-bg),var(--paper));margin-bottom:10px}
+.notify-perm{font-size:12px;color:var(--ink-soft);padding:2px 4px 12px;line-height:1.6}
+.notify-list{display:grid;gap:10px}.notify-list.is-off{opacity:.55}
+.notify-item{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:8px 12px;align-items:center;padding:13px 14px;border:1px solid var(--line);border-radius:18px;background:var(--paper)}
+.notify-item.off .notify-ico{filter:grayscale(1);opacity:.6}
+.notify-ico{width:42px;height:42px;border-radius:14px;background:var(--accent-bg);display:grid;place-items:center;font-size:20px}
+.notify-name{font-weight:700;font-size:14px}.notify-desc{font-size:11.5px;color:var(--ink-soft);line-height:1.5;margin-top:1px}
+.notify-opts{grid-column:2/-1;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:12px;color:var(--ink-soft);padding-top:2px}
+.notify-opts label{display:flex;align-items:center;gap:6px}
+.notify-opts input[type=time],.notify-opts select{padding:5px 8px;font-size:13px;border-radius:10px}
+.notify-slot{display:inline-flex;align-items:center;gap:6px;padding:4px 8px 4px 10px;border:1px solid var(--line);border-radius:12px;background:var(--paper-raised)}
+.notify-test{padding:5px 12px;font-size:11.5px;margin-left:auto}
+.switch{position:relative;display:inline-block;width:46px;height:26px;flex-shrink:0}
+.switch input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer;z-index:1}
+.switch span{position:absolute;inset:0;border-radius:999px;background:#cfc9de;transition:background .2s}
+.switch span::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.25);transition:transform .2s}
+.switch input:checked+span{background:var(--accent)}.switch input:checked+span::after{transform:translateX(20px)}
+@media(max-width:600px){.notify-card{padding:16px}.notify-item{grid-template-columns:38px minmax(0,1fr) auto;padding:11px 12px}.notify-ico{width:38px;height:38px}}
 </style>
 </head>
 <body>
@@ -573,6 +595,7 @@ body.dark .wx-tab-btn{background:rgba(255,255,255,.07)}.wx-tab-btn.active{backgr
         <button onclick="app.ui.openDiary(app.todayStr(), 'calendarView')">🗒️ 오늘의 일기</button>
         <button onclick="app.ui.openSearchModal()">🔍 기록 검색</button>
         <button onclick="app.todos.open()">📝 To Do List</button>
+        <button onclick="app.notify.open()">🔔 알림</button>
         <button onclick="app.exportBackup()">⬇️ 백업</button>
         <button onclick="document.getElementById('restoreFileInput').click()">⬆️ 복원</button>
         <input type="file" id="restoreFileInput" accept="application/json" style="display:none;" onchange="app.importBackup(event)">
@@ -714,7 +737,7 @@ body.dark .wx-tab-btn{background:rgba(255,255,255,.07)}.wx-tab-btn.active{backgr
               <button class="btn-danger" onclick="app.timer.reset()">⏹ 초기화</button>
             </div>
             <div class="timer-settings-row">⚙️ 집중 <input type="number" id="studyMinutesInput" min="5" max="180" step="5">분 · 휴식 <input type="number" id="restMinutesInput" min="1" max="60" step="1">분 <button onclick="app.timer.updateDurations()">적용</button></div>
-            <div class="timer-notify-row"><button id="notificationToggleBtn" onclick="app.ui.toggleNotifications()">🔕 알림 꺼짐</button></div>
+            <div class="timer-notify-row"><button id="notificationToggleBtn" onclick="app.ui.toggleNotifications()">🔕 알림 설정 · 꺼짐</button></div>
             <div class="timer-note">🎯 원형 게이지와 진행바가 목표 시간까지 남은 시간을 실시간으로 보여줘요.</div>
           </div>
         </div>
@@ -1077,13 +1100,13 @@ const app = {
     return streak;
   },
   checkStreakBadge(streak) {
-    if (!this.settings.notificationsEnabled) return;
+    if (!this.notify.on('streak')) return;
     if (![3, 7, 14, 30, 66, 100].includes(streak)) return;
     const badges = this.store.get('streakBadges', []);
     const key = `${this.todayStr()}_${streak}`;
     if (badges.includes(key)) return;
     badges.push(key); this.store.set('streakBadges', badges); app.cloud.queuePush();
-    this.ui.showAlarmToast('🏅', `연속 ${streak}일 달성!`, '꾸준함이 진짜 실력이 돼요. 정말 멋져요!');
+    this.notify.send('streak', '🏅', `연속 ${streak}일 달성!`, '꾸준함이 진짜 실력이 돼요. 정말 멋져요!');
     this.haptic([30, 50, 30, 50, 60]);
   },
   generateInsightReport() {
@@ -1100,11 +1123,10 @@ const app = {
 
   init() {
     if (!this.settings || typeof this.settings !== 'object') this.settings = { start: 6, end: 24, notificationsEnabled: false };
-    this.settings.notificationsEnabled = false;
-    this.store.set('appSettings', this.settings);
     this.ui.injectRankColors();
     this.ui.applyDarkModePreference();
     this.ui.applyThemePreference();
+    if (this.notify) this.notify.init();
     this.ui.syncNotificationUI();
     this.cloud.init();
     this.coachChat.init();
@@ -1136,6 +1158,7 @@ const app = {
         if (isOpen('weatherPanelOverlay')) { app.weather.closePanel(); return; }
         if (isOpen('searchModalOverlay')) { app.ui.closeSearchModal(); return; }
         if (isOpen('authModalOverlay')) { app.cloud.closeAuthModal(); return; }
+        if (isOpen('notifyModal')) { app.notify.close(); return; }
         return;
       }
       if (e.key.toLowerCase() !== 't') { lastTKeyAt = 0; return; }
@@ -1152,7 +1175,7 @@ const app = {
         return;
       }
       lastTKeyAt = now;
-      if (['weatherPanelOverlay', 'searchModalOverlay', 'authModalOverlay'].some(isOpen)) return;
+      if (['weatherPanelOverlay', 'searchModalOverlay', 'authModalOverlay', 'notifyModal'].some(isOpen)) return;
       e.preventDefault();
       this.ui.openCoachPlanner();
       this.ui.showToast('📅 오늘 할 일과 오늘의 조언을 불러왔어요!');
@@ -1166,17 +1189,6 @@ const app = {
       const data = await response.json();
       this.holidays[year] = data.reduce((acc, curr) => { acc[curr.date] = curr.localName; return acc; }, {});
     } catch (error) { console.error('공휴일 데이터 연동 실패', error); this.holidays[year] = this.holidays[year] || {}; this.warnNetworkIssueOnce(); }
-  },
-  checkAlarms() {
-    if (!this.settings.notificationsEnabled) return;
-    const now = new Date(), todayStr = this.todayStr(), currentHour = now.getHours();
-    const todayData = this.dailyData[todayStr];
-    if (!todayData || !todayData.timetable || !todayData.timetable[currentHour]) return;
-    const task = todayData.timetable[currentHour];
-    if (task.text.trim() !== "" && !task.done && !this.alarmTriggered[todayStr + currentHour]) {
-      this.ui.showAlarmToast('🔔', '일정 알림', `${currentHour}시 일정: "${task.text}" (달성 후 완료 체크해주세요!)`);
-      this.alarmTriggered[todayStr + currentHour] = true;
-    }
   },
   addEventToCurrentDate() {
     const title = document.getElementById('eventTitle').value.trim();
@@ -1263,7 +1275,7 @@ const app = {
     document.body.appendChild(link); link.click(); document.body.removeChild(link);
     this.ui.showToast('데이터가 CSV로 다운로드 되었습니다! 📥');
   },
-  BACKUP_KEYS: ['appEvents', 'appDailyData', 'appMonthlyData', 'appWeeklyData', 'appDiary', 'appRecurringTasks', 'appSettings', 'appTodos', 'weatherHome', 'weatherCompare', 'weatherActive', 'weatherLocation', 'darkMode', 'appTheme', 'streakBadges', 'appCoachLog', 'appCoachProfile'],
+  BACKUP_KEYS: ['appEvents', 'appDailyData', 'appMonthlyData', 'appWeeklyData', 'appDiary', 'appRecurringTasks', 'appSettings', 'appTodos', 'appNotify', 'weatherHome', 'weatherCompare', 'weatherActive', 'weatherLocation', 'darkMode', 'appTheme', 'streakBadges', 'appCoachLog', 'appCoachProfile'],
   exportBackup() {
     const payload = { exportedAt: new Date().toISOString(), version: 1, data: {} };
     this.BACKUP_KEYS.forEach(key => { const raw = localStorage.getItem(key); if (raw !== null) payload.data[key] = raw; });
@@ -2054,7 +2066,7 @@ const app = {
     reset() { this.stopInterval(); this.releaseWakeLock(); this.mode = 'study'; this.timeLeft = this.studyMinutes * 60; this.endTimestamp = null; this.dateStr = null; this.persist(); this.updateDisplay(); },
     completeCycle(fromCatchUp) {
       if (this.mode === 'study') {
-        if (!fromCatchUp) { app.haptic([40, 60, 40]); app.ui.showAlarmToast('🎉', '집중 완료!', `${this.studyMinutes}분 집중 목표를 달성했어요! ${this.restMinutes}분 휴식을 시작하세요 ☕`); }
+        if (!fromCatchUp) { app.haptic([40, 60, 40]); app.notify.send('timer', '🎉', '집중 완료!', `${this.studyMinutes}분 집중 목표를 달성했어요! ${this.restMinutes}분 휴식을 시작하세요 ☕`); }
         const targetDate = this.dateStr || app.selectedDateStr, currentHour = new Date().getHours();
         if (targetDate) {
           if (!app.dailyData[targetDate]) app.dailyData[targetDate] = { timers: {} };
@@ -2065,7 +2077,7 @@ const app = {
         }
         this.mode = 'rest'; this.timeLeft = this.restMinutes * 60; this.endTimestamp = Date.now() + this.timeLeft * 1000;
       } else {
-        if (!fromCatchUp) { app.haptic([40, 60, 40]); app.ui.showAlarmToast('✅', '한 세션 완료!', `${this.studyMinutes}분 집중 + ${this.restMinutes}분 휴식, 정말 수고하셨어요 👏`); }
+        if (!fromCatchUp) { app.haptic([40, 60, 40]); app.notify.send('timer', '✅', '한 세션 완료!', `${this.studyMinutes}분 집중 + ${this.restMinutes}분 휴식, 정말 수고하셨어요 👏`); }
         this.mode = 'study'; this.timeLeft = this.studyMinutes * 60; this.endTimestamp = null; this.dateStr = null; this.stopInterval(); this.releaseWakeLock();
       }
       this.persist(); this.updateDisplay();
@@ -2291,30 +2303,21 @@ const app = {
     },
     showToast(msg) { const toast = document.getElementById("toastContainer"); toast.textContent = msg; toast.classList.add("show"); clearTimeout(this._toastTimer); this._toastTimer = setTimeout(() => toast.classList.remove("show"), 3000); },
     alarmToastTimer: null,
+    /* 여러 알림이 동시에 와도 겹쳐 사라지지 않고 쌓여서 보여요 (최대 4개) */
     showAlarmToast(icon, title, message) {
-      if (!app.settings.notificationsEnabled) return;
-      if (typeof Notification !== 'undefined') {
-        if (Notification.permission === 'granted') new Notification(title, { body: message });
-        else if (Notification.permission === 'default') Notification.requestPermission().then(perm => { if (perm === 'granted') new Notification(title, { body: message }); });
-      }
-      const toast = document.getElementById('alarmToast');
-      if (toast) {
-        const body = toast.querySelector('.alarm-toast-body');
-        if (body) body.innerHTML = `${icon} <strong>${title}</strong><br><span style="font-size:12px;">${message}</span>`;
-        toast.style.display = 'block'; toast.classList.add('show');
-        if (app.ui.alarmToastTimer) clearTimeout(app.ui.alarmToastTimer);
-        app.ui.alarmToastTimer = setTimeout(() => app.ui.hideAlarmToast(), 8000);
-      }
+      const toast = document.getElementById('alarmToast'); if (!toast) return;
+      let list = toast.querySelector('.alarm-toast-body');
+      if (!list) { toast.innerHTML = '<div class="alarm-toast-body" id="alarmToastBody"></div><button class="alarm-toast-close" onclick="app.ui.hideAlarmToast()">✕</button>'; list = toast.querySelector('.alarm-toast-body'); }
+      const item = document.createElement('div'); item.className = 'alarm-toast-item';
+      item.innerHTML = `${icon} <strong>${this.escapeHtml(title)}</strong><br><span style="font-size:12px;white-space:pre-line;">${this.escapeHtml(message)}</span>`;
+      list.appendChild(item);
+      while (list.children.length > 4) list.firstChild.remove();
+      toast.style.display = 'block'; toast.classList.add('show');
+      setTimeout(() => { item.remove(); if (!list.children.length) this.hideAlarmToast(); }, 9000);
     },
-    hideAlarmToast() { const el = document.getElementById('alarmToast'); if (el) { el.classList.remove('show'); el.style.display = 'none'; } if (this.alarmToastTimer) { clearTimeout(this.alarmToastTimer); this.alarmToastTimer = null; } },
-    toggleNotifications() {
-      app.settings.notificationsEnabled = !app.settings.notificationsEnabled;
-      localStorage.setItem('appSettings', JSON.stringify(app.settings));
-      app.cloud.queuePush(); this.syncNotificationUI();
-      this.showToast(app.settings.notificationsEnabled ? '🔔 알림이 켜졌어요' : '🔕 알림이 꺼졌어요');
-      if (app.settings.notificationsEnabled && typeof Notification !== 'undefined' && Notification.permission === 'default') Notification.requestPermission();
-    },
-    syncNotificationUI() { const btn = document.getElementById('notificationToggleBtn'); if (!btn) return; const on = app.settings.notificationsEnabled; btn.textContent = on ? '🔔 알림 켜짐' : '🔕 알림 꺼짐'; btn.classList.toggle('is-on', on); },
+    hideAlarmToast() { const el = document.getElementById('alarmToast'); if (el) { el.classList.remove('show'); el.style.display = 'none'; const l = el.querySelector('.alarm-toast-body'); if (l) l.innerHTML = ''; } },
+    toggleNotifications() { app.notify.open(); },
+    syncNotificationUI() { const btn = document.getElementById('notificationToggleBtn'); if (!btn) return; const on = !!(app.notify && app.notify.masterOn()); btn.textContent = on ? '🔔 알림 설정 · 켜짐' : '🔕 알림 설정 · 꺼짐'; btn.classList.toggle('is-on', on); },
     openSearchModal() { document.getElementById('searchModalOverlay').classList.remove('hidden'); const input = document.getElementById('searchInput'); input.value = ''; this.performSearch(''); setTimeout(() => input.focus(), 100); },
     closeSearchModal() { document.getElementById('searchModalOverlay').classList.add('hidden'); },
     performSearch(keyword) {
@@ -3145,6 +3148,211 @@ app.toggleCalendarEventDone = function (index) {
   if (e.todoId) { const item = app.todos.items.find(x => x.id === e.todoId); if (item) { item.done = e.done; app.todos.persist(); } }
   localStorage.setItem('appEvents', JSON.stringify(app.events)); if (app.cloud && app.cloud.queuePush) app.cloud.queuePush();
   app.ui.renderCalendar();
+};
+
+
+/* ===================== 🔔 기능별 알림 ===================== */
+app.notify = {
+  KEY: 'appNotify', FIRED_KEY: 'appNotifyFired', prefs: null, fired: { date: '', keys: {} }, timer: null,
+  CATS: [
+    { k: 'schedule', ico: '📅', name: '타임테이블 일정', desc: '일정이 있는 시각에 알려줘요 (완료 체크한 일정은 건너뛰어요)', opts: 'lead' },
+    { k: 'todo', ico: '✅', name: 'To Do', desc: '오늘 할 일과 밀린 일을 모아서 알려줘요', opts: 'time' },
+    { k: 'pinned', ico: '📌', name: '고정메모', desc: '이번 달 고정메모를 다시 보여줘요', opts: 'time' },
+    { k: 'weekly', ico: '🗓️', name: '이번주 목표', desc: '남은 목표와 진행 상황을 알려줘요 (일·월요일엔 목표 세우기 안내)', opts: 'time' },
+    { k: 'goal', ico: '🎯', name: '목표 D-day', desc: '메인 목표의 D-day와 지금 단계를 알려줘요', opts: 'goal' },
+    { k: 'coach', ico: '💬', name: '오늘의 코칭', desc: '아침·점심·저녁 코칭 한 줄과 지금 할 행동을 알려줘요', opts: 'coach' },
+    { k: 'diary', ico: '📓', name: '일기', desc: '오늘 일기를 아직 안 썼다면 알려줘요', opts: 'time' },
+    { k: 'timer', ico: '⏳', name: '집중 타이머', desc: '집중·휴식 시간이 끝날 때 알려줘요', opts: '' },
+    { k: 'streak', ico: '🏅', name: '연속 달성 배지', desc: '3·7·14·30·66·100일 연속 달성 때 알려줘요', opts: '' }
+  ],
+  defaults() {
+    return {
+      master: false,
+      schedule: { on: true, lead: 0 }, todo: { on: true, time: '08:30' }, pinned: { on: false, time: '09:00' },
+      weekly: { on: true, time: '09:30' }, goal: { on: true, time: '08:00', mode: 'milestone' },
+      coach: { on: true, morning: { on: true, time: '08:00' }, lunch: { on: false, time: '12:30' }, evening: { on: true, time: '21:00' } },
+      diary: { on: false, time: '22:00' }, timer: { on: true }, streak: { on: true }
+    };
+  },
+  merge(base, saved) {
+    if (!saved || typeof saved !== 'object') return base;
+    Object.keys(base).forEach(k => {
+      if (saved[k] === undefined) return;
+      if (base[k] && typeof base[k] === 'object') { if (saved[k] && typeof saved[k] === 'object') this.merge(base[k], saved[k]); }
+      else base[k] = saved[k];
+    });
+    return base;
+  },
+  init() {
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem(this.KEY) || 'null'); } catch (e) { /* 무시 */ }
+    this.prefs = this.merge(this.defaults(), saved);
+    try { const f = JSON.parse(localStorage.getItem(this.FIRED_KEY) || 'null'); if (f && f.date === app.todayStr()) this.fired = f; } catch (e) { /* 무시 */ }
+    if (this.timer) clearInterval(this.timer);
+    this.timer = setInterval(() => this.tick(), 20000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) this.tick(); });
+    setTimeout(() => this.tick(), 2000);
+  },
+  save() { try { localStorage.setItem(this.KEY, JSON.stringify(this.prefs)); } catch (e) { /* 무시 */ } },
+  persistFired() { try { localStorage.setItem(this.FIRED_KEY, JSON.stringify(this.fired)); } catch (e) { /* 무시 */ } },
+  resetFired(prefix) { Object.keys(this.fired.keys).forEach(k => { if (k.startsWith(prefix)) delete this.fired.keys[k]; }); this.persistFired(); },
+  masterOn() { return !!(this.prefs && this.prefs.master); },
+  on(cat) { return !!(this.prefs && this.prefs.master && this.prefs[cat] && this.prefs[cat].on); },
+  toMin(t) { const [h, m] = String(t || '00:00').split(':').map(Number); return (h || 0) * 60 + (m || 0); },
+  permission() { return typeof Notification === 'undefined' ? 'unsupported' : Notification.permission; },
+
+  /* ---------- 보내기 ---------- */
+  send(cat, icon, title, body) { if (!this.on(cat)) return false; this.deliver(icon, title, body, cat); return true; },
+  deliver(icon, title, body, tag) {
+    app.ui.showAlarmToast(icon, title, body);
+    if (this.permission() === 'granted') { try { new Notification(`${icon} ${title}`, { body, tag: tag || 'remember' }); } catch (e) { /* 무시 */ } }
+    app.haptic([30, 40, 30]);
+  },
+
+  /* ---------- 알림 문구 만들기 (알려줄 게 없으면 null) ---------- */
+  build(cat, ctx = {}) {
+    const today = app.todayStr(), e = s => String(s).trim();
+    const list = arr => arr.slice(0, 3).map(x => `· ${GU.cut(e(x), 22)}`).join('\n');
+    if (cat === 'schedule') {
+      const lead = Number(ctx.lead || 0);
+      return { icon: '📅', title: lead ? `${ctx.hour}시 일정 · ${lead}분 전` : `${ctx.hour}시 일정`, body: `${GU.cut(e(ctx.text || '예시 일정'), 40)} — 끝나면 완료 체크해요` };
+    }
+    if (cat === 'todo') {
+      const open = (app.todos ? app.todos.items : []).filter(x => !x.done && x.dueDate === today);
+      if (!open.length) return ctx.test ? { icon: '✅', title: 'To Do', body: '오늘 남은 할 일이 없어요 🎉' } : null;
+      const urgent = open.filter(x => x.priority === '높음').length;
+      return { icon: '✅', title: `오늘 할 일 ${open.length}개${urgent ? ` · 우선 ${urgent}개` : ''}`, body: list(open.map(x => x.title)) };
+    }
+    if (cat === 'pinned') {
+      const b = app.monthlyData[app.monthKey(today)];
+      const entries = ((b && b.priorities) || []).filter(t => String(t || '').trim());
+      if (!entries.length) return ctx.test ? { icon: '📌', title: '고정메모', body: '아직 고정메모가 없어요. 플래너에서 추가해 보세요.' } : null;
+      return { icon: '📌', title: `고정메모 ${entries.length}개`, body: list(entries) };
+    }
+    if (cat === 'weekly') {
+      const key = app.weekly.key(today), b = app.weeklyData[key], day = new Date().getDay();
+      const entries = ((b && b.priorities) || []).map((t, i) => ({ t: String(t || '').trim(), id: (b.priorityIds || [])[i] })).filter(x => x.t);
+      if (!entries.length) {
+        if (day === 0 || day === 1 || ctx.test) return { icon: '🗓️', title: '이번주 목표를 세워볼까요?', body: '이번 주에 끝낼 일 3개만 적어두면 한 주가 가벼워져요.' };
+        return null;
+      }
+      const doneIds = {};
+      for (let i = 0; i < 7; i++) { const [y, m, d] = key.split('-').map(Number); const ds = app.weekly.fmt(new Date(y, m - 1, d + i)); Object.keys((app.dailyData[ds] || {}).weekDone || {}).forEach(id => { doneIds[id] = true; }); }
+      const done = entries.filter(x => x.id && doneIds[x.id]).length, left = entries.filter(x => !(x.id && doneIds[x.id]));
+      if (!left.length) return { icon: '🗓️', title: '이번주 목표를 모두 끝냈어요 🎉', body: `${entries.length}개 완료! 남은 시간은 쉬어도 좋아요.` };
+      return { icon: '🗓️', title: `이번주 목표 ${done}/${entries.length} 완료${day === 6 ? ' · 마지막 날' : ''}`, body: `남은 일\n${list(left.map(x => x.t))}` };
+    }
+    if (cat === 'goal') {
+      const f = app.coach.focus();
+      if (!f) return ctx.test ? { icon: '🎯', title: '목표 D-day', body: '아직 등록한 목표가 없어요. 목표 관리에서 추가해 보세요.' } : null;
+      if (!ctx.test && f.d < 0) return null;
+      if (!ctx.test && this.prefs.goal.mode === 'milestone' && ![30, 14, 7, 3, 1, 0].includes(f.d)) return null;
+      return { icon: '🎯', title: `${GU.cut(f.goal.title, 16)} ${GU.chip(f.d)}`, body: `${f.ph.icon} ${f.ph.name} — ${f.ph.core}` };
+    }
+    if (cat === 'coach') {
+      const slot = ctx.slot || 'morning', meta = app.coach.slotMeta[slot], sc = app.coach.slotLocal(slot);
+      let body = `${sc.core} ${sc.action}`;
+      if (slot === 'evening' && !app.coachChat.hasReview()) body += ' 회고 3줄도 남겨봐요.';
+      return { icon: meta.icon, title: `${meta.name} 코칭`, body };
+    }
+    if (cat === 'diary') {
+      const en = app.ui.getDiaryEntry(today);
+      if ((en.title && en.title.trim()) || (en.text && en.text.trim())) return ctx.test ? { icon: '📓', title: '일기', body: '오늘 일기를 이미 썼어요 👏' } : null;
+      return { icon: '📓', title: '오늘 일기를 남겨볼까요?', body: '한 줄이어도 충분해요. 오늘의 하늘과 기분만 적어봐요.' };
+    }
+    if (cat === 'timer') return { icon: '🎉', title: '집중 완료!', body: '타이머가 끝나면 이렇게 알려드려요.' };
+    if (cat === 'streak') return { icon: '🏅', title: '연속 7일 달성!', body: '꾸준함이 진짜 실력이 돼요.' };
+    return null;
+  },
+
+  /* ---------- 시각 확인 (20초마다) ---------- */
+  tick() {
+    const p = this.prefs; if (!p || !p.master) return;
+    const now = new Date(), today = app.todayStr(), mins = now.getHours() * 60 + now.getMinutes();
+    if (this.fired.date !== today) this.fired = { date: today, keys: {} };
+    const due = t => mins >= t && mins - t <= 10;
+    const run = (key, target, cat, builder) => {
+      if (this.fired.keys[key] || !due(target)) return;
+      this.fired.keys[key] = 1; this.persistFired();
+      const m = builder(); if (m) this.send(cat, m.icon, m.title, m.body);
+    };
+    if (p.schedule.on) {
+      const tt = (app.dailyData[today] || {}).timetable || {};
+      Object.keys(tt).forEach(h => {
+        const t = tt[h]; if (!(t && t.text && t.text.trim() && !t.done)) return;
+        const lead = Number(p.schedule.lead || 0);
+        run('schedule-' + h, Number(h) * 60 - lead, 'schedule', () => {
+          const cur = ((app.dailyData[today] || {}).timetable || {})[h];
+          if (!cur || !cur.text.trim() || cur.done) return null;
+          return this.build('schedule', { hour: Number(h), text: cur.text, lead });
+        });
+      });
+    }
+    if (p.todo.on) run('todo', this.toMin(p.todo.time), 'todo', () => this.build('todo'));
+    if (p.pinned.on) run('pinned', this.toMin(p.pinned.time), 'pinned', () => this.build('pinned'));
+    if (p.weekly.on) run('weekly', this.toMin(p.weekly.time), 'weekly', () => this.build('weekly'));
+    if (p.goal.on) run('goal', this.toMin(p.goal.time), 'goal', () => this.build('goal'));
+    if (p.diary.on) run('diary', this.toMin(p.diary.time), 'diary', () => this.build('diary'));
+    if (p.coach.on) ['morning', 'lunch', 'evening'].forEach(slot => { const s = p.coach[slot]; if (s && s.on) run('coach-' + slot, this.toMin(s.time), 'coach', () => this.build('coach', { slot })); });
+  },
+
+  /* ---------- 설정 변경 ---------- */
+  setMaster(on) {
+    this.prefs.master = !!on; this.save();
+    if (on && this.permission() === 'default') this.requestPermission();
+    app.ui.syncNotificationUI(); this.render();
+    app.ui.showToast(on ? '🔔 알림이 켜졌어요. 이 탭이 열려 있는 동안 알려드려요' : '🔕 알림이 모두 꺼졌어요');
+    if (on) this.tick();
+  },
+  toggle(cat, on) { this.prefs[cat].on = !!on; this.save(); this.resetFired(cat); this.render(); },
+  setOpt(cat, key, val) { this.prefs[cat][key] = val; this.save(); this.resetFired(cat); },
+  setSlot(slot, key, val) { this.prefs.coach[slot][key] = val; this.save(); this.resetFired('coach-' + slot); if (key === 'on') this.render(); },
+  requestPermission() {
+    if (this.permission() === 'unsupported') { app.ui.showToast('이 브라우저는 시스템 알림을 지원하지 않아요. 앱 안에서만 알려드려요.'); return; }
+    Notification.requestPermission().then(() => { this.render(); app.ui.syncNotificationUI(); });
+  },
+  test(cat) {
+    const m = this.build(cat, { test: true, slot: app.coach.slotOf(), hour: new Date().getHours(), text: '예시 일정' }) || { icon: '🔔', title: '알림 테스트', body: '알림이 이렇게 표시돼요.' };
+    this.deliver(m.icon, '[테스트] ' + m.title, m.body, 'test');
+  },
+
+  /* ---------- 설정 창 ---------- */
+  open() {
+    if (!this.prefs) this.init();
+    let modal = document.getElementById('notifyModal');
+    if (!modal) {
+      modal = document.createElement('div'); modal.id = 'notifyModal'; modal.className = 'opportunity-modal hidden';
+      modal.setAttribute('role', 'dialog'); modal.setAttribute('aria-modal', 'true');
+      modal.onclick = ev => { if (ev.target === modal) this.close(); };
+      document.body.appendChild(modal);
+    }
+    this.render(); modal.classList.remove('hidden');
+  },
+  close() { const m = document.getElementById('notifyModal'); if (m) m.classList.add('hidden'); },
+  sw(checked, handler) { return `<label class="switch"><input type="checkbox" ${checked ? 'checked' : ''} onchange="${handler}"><span></span></label>`; },
+  optsHtml(c) {
+    const p = this.prefs, k = c.k;
+    const timeIn = (val, h) => `<label>알림 시각 <input type="time" value="${val}" onchange="${h}"></label>`;
+    let h = '';
+    if (c.opts === 'lead') h = `<label>알림 시점 <select onchange="app.notify.setOpt('schedule','lead',Number(this.value))">${[[0, '정각'], [5, '5분 전'], [10, '10분 전'], [30, '30분 전']].map(([v, t]) => `<option value="${v}" ${Number(p.schedule.lead) === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`;
+    else if (c.opts === 'time') h = timeIn(p[k].time, `app.notify.setOpt('${k}','time',this.value)`);
+    else if (c.opts === 'goal') h = timeIn(p.goal.time, `app.notify.setOpt('goal','time',this.value)`) + `<label>빈도 <select onchange="app.notify.setOpt('goal','mode',this.value)"><option value="milestone" ${p.goal.mode === 'milestone' ? 'selected' : ''}>주요 시점만 (D-30·14·7·3·1·D-DAY)</option><option value="daily" ${p.goal.mode === 'daily' ? 'selected' : ''}>매일</option></select></label>`;
+    else if (c.opts === 'coach') h = [['morning', '🌅 아침'], ['lunch', '🌞 점심'], ['evening', '🌙 저녁']].map(([s, n]) => `<span class="notify-slot"><label><input type="checkbox" ${p.coach[s].on ? 'checked' : ''} onchange="app.notify.setSlot('${s}','on',this.checked)"> ${n}</label><input type="time" value="${p.coach[s].time}" onchange="app.notify.setSlot('${s}','time',this.value)"></span>`).join('');
+    return `<div class="notify-opts">${h}<button type="button" class="btn-ghost notify-test" onclick="app.notify.test('${k}')">테스트</button></div>`;
+  },
+  render() {
+    const modal = document.getElementById('notifyModal'); if (!modal || !this.prefs) return;
+    const p = this.prefs, perm = this.permission();
+    const permTxt = { granted: '✅ 시스템 알림이 허용돼 있어요', denied: '⛔ 시스템 알림이 차단돼 있어요 (브라우저 사이트 설정에서 허용해 주세요). 앱 안 알림은 계속 나와요.', default: '시스템 알림은 아직 허용 전이에요. 허용하면 다른 창을 보고 있어도 알려드려요.', unsupported: '이 브라우저는 시스템 알림을 지원하지 않아요. 앱 안 알림만 나와요.' }[perm];
+    const items = this.CATS.map(c => `<div class="notify-item ${p[c.k].on ? '' : 'off'}"><div class="notify-ico">${c.ico}</div><div><div class="notify-name">${c.name}</div><div class="notify-desc">${c.desc}</div></div>${this.sw(p[c.k].on, `app.notify.toggle('${c.k}',this.checked)`)}${p[c.k].on && c.opts !== undefined ? this.optsHtml(c) : (c.opts !== undefined ? `<div class="notify-opts"><button type="button" class="btn-ghost notify-test" onclick="app.notify.test('${c.k}')">테스트</button></div>` : '')}</div>`).join('');
+    modal.innerHTML = `<section class="notify-card">
+      <header class="notify-head"><div><h2>🔔 알림 설정</h2><p class="opportunity-muted">기능마다 켜고 끄고, 시각도 따로 정할 수 있어요.</p></div><button type="button" onclick="app.notify.close()" aria-label="닫기">✕</button></header>
+      <div class="notify-master"><div><div class="notify-name">전체 알림</div><div class="notify-desc">끄면 아래 설정과 상관없이 모두 멈춰요</div></div>${this.sw(p.master, 'app.notify.setMaster(this.checked)')}</div>
+      <div class="notify-perm">${permTxt}${perm === 'default' ? ' <button type="button" class="btn-primary" style="padding:5px 12px;font-size:11.5px;" onclick="app.notify.requestPermission()">알림 허용하기</button>' : ''}</div>
+      <div class="notify-list ${p.master ? '' : 'is-off'}">${items}</div>
+      <p class="opportunity-muted" style="margin-top:14px;font-size:11.5px;">⚠️ 이 앱이 열려 있는 탭에서만 알려드려요. 탭을 닫으면 알림도 멈춰요. 설정은 이 기기에만 저장돼요.</p>
+    </section>`;
+  }
 };
 
 /* ===================== 시작 ===================== */
