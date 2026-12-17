@@ -507,6 +507,10 @@ body.dark .wx-tab-btn{background:rgba(255,255,255,.07)}.wx-tab-btn.active{backgr
   .shared-memo-card{padding:13px 12px;border-radius:16px}.hot-issue-panel{padding:16px;border-radius:20px}
 }
 
+/* ---------- ⏳ 작은 타이머 창 ---------- */
+.timer-mini-row{display:flex;flex-wrap:wrap;gap:8px 10px;justify-content:center;align-items:center;margin-top:12px;padding-top:12px;border-top:1px dashed var(--line)}
+.timer-mini-row button{padding:7px 14px;font-size:12px}
+.timer-mini-auto{display:flex;align-items:center;gap:5px;font-size:11.5px;color:var(--ink-soft);cursor:pointer}
 /* ---------- 🔔 알림 설정 ---------- */
 .notify-card{width:min(660px,96vw);max-height:90vh;overflow:auto;background:var(--paper-raised);color:var(--ink);border-radius:26px;padding:22px;box-shadow:0 24px 80px rgba(9,16,32,.3)}
 .notify-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px}.notify-head h2{font-size:21px;margin:0 0 4px}
@@ -736,9 +740,14 @@ body.dark .wx-tab-btn{background:rgba(255,255,255,.07)}.wx-tab-btn.active{backgr
               <button onclick="app.timer.pause()">⏸ 정지</button>
               <button class="btn-danger" onclick="app.timer.reset()">⏹ 초기화</button>
             </div>
+            <div class="timer-mini-row">
+              <button id="miniOpenBtn" onclick="app.mini.toggle('auto')" title="다른 창을 보고 있어도 항상 위에 떠 있어요">📌 작은 창으로 보기</button>
+              <button id="miniPopupBtn" onclick="app.mini.toggle('popup')" title="이 탭을 닫아도 남아서 계속 흘러가요">🪟 별도 창</button>
+              <label class="timer-mini-auto"><input type="checkbox" id="miniAuto" onchange="app.mini.setAuto(this.checked)"> 시작할 때 자동으로 열기</label>
+            </div>
             <div class="timer-settings-row">⚙️ 집중 <input type="number" id="studyMinutesInput" min="5" max="180" step="5">분 · 휴식 <input type="number" id="restMinutesInput" min="1" max="60" step="1">분 <button onclick="app.timer.updateDurations()">적용</button></div>
             <div class="timer-notify-row"><button id="notificationToggleBtn" onclick="app.ui.toggleNotifications()">🔕 알림 설정 · 꺼짐</button></div>
-            <div class="timer-note">🎯 원형 게이지와 진행바가 목표 시간까지 남은 시간을 실시간으로 보여줘요.</div>
+            <div class="timer-note">🎯 원형 게이지와 진행바가 남은 시간을 보여줘요. 📌 작은 창은 항상 위에 떠요(PC 크롬·엣지, 폰은 영상 창). 🪟 별도 창은 이 탭을 닫아도 남아서 계속 흘러요. 탭 제목에도 남은 시간이 표시돼요.</div>
           </div>
         </div>
         <div class="box-panel">
@@ -1137,6 +1146,7 @@ const app = {
     setInterval(() => this.hotIssue.load(), 60 * 60 * 1000);
     this.weather.init();
     this.timer.init();
+    if (this.mini) this.mini.init();
     setInterval(() => this.weather.refreshWeatherNow(), 10 * 60 * 1000);
     let lastHour = new Date().getHours();
     setInterval(() => { const h = new Date().getHours(); if (h !== lastHour) { lastHour = h; this.weather.renderAll(); } }, 30 * 1000);
@@ -2022,7 +2032,7 @@ const app = {
     STORAGE_KEY: 'timerState', DURATIONS_KEY: 'timerDurations', mode: 'study', studyMinutes: 40, restMinutes: 20, timeLeft: 40 * 60, endTimestamp: null, interval: null, isRunning: false, dateStr: null, wakeLock: null,
     async requestWakeLock() { if (!('wakeLock' in navigator)) return; try { this.wakeLock = await navigator.wakeLock.request('screen'); this.wakeLock.addEventListener('release', () => { this.wakeLock = null; }); } catch (e) { } },
     releaseWakeLock() { if (this.wakeLock) { this.wakeLock.release().catch(() => { }); this.wakeLock = null; } },
-    init() { this.loadDurations(); this.restore(); this.updateDisplay(); this.syncDurationInputs(); if (this.isRunning) this.resumeInterval(); },
+    init() { this.loadDurations(); this.restore(); this.updateDisplay(); this.syncDurationInputs(); if (this.isRunning) this.resumeInterval(); window.addEventListener('storage', e => { if (e.key === this.STORAGE_KEY) this.syncFromStorage(); }); },
     loadDurations() { const saved = app.store.get(this.DURATIONS_KEY, null); if (saved && saved.study > 0 && saved.rest > 0) { this.studyMinutes = saved.study; this.restMinutes = saved.rest; } },
     syncDurationInputs() {
       const sEl = document.getElementById('studyMinutesInput'), rEl = document.getElementById('restMinutesInput');
@@ -2042,25 +2052,50 @@ const app = {
     persist() { localStorage.setItem(this.STORAGE_KEY, JSON.stringify({ mode: this.mode, timeLeft: this.timeLeft, endTimestamp: this.endTimestamp, isRunning: this.isRunning, dateStr: this.dateStr })); },
     restore() {
       const saved = JSON.parse(localStorage.getItem(this.STORAGE_KEY) || 'null'); if (!saved) return;
+      this.consumePendingDone(saved);
       this.mode = saved.mode || 'study'; this.dateStr = saved.dateStr;
       this.isRunning = saved.isRunning; this.endTimestamp = saved.endTimestamp;
       this.timeLeft = saved.timeLeft || this.studyMinutes * 60;
       if (this.isRunning && this.endTimestamp) this.catchUp();
     },
+    /* 작은 창이 대신 끝낸 집중 세션을 타임테이블에 반영 */
+    consumePendingDone(saved) {
+      if (!saved || !saved.pendingDone) return;
+      const pd = saved.pendingDone; delete saved.pendingDone;
+      try { localStorage.setItem(this.STORAGE_KEY, JSON.stringify(saved)); } catch (e) { /* 무시 */ }
+      try { app.ui.markTimetableDone(pd.dateStr || app.todayStr(), pd.hour); } catch (e) { /* 무시 */ }
+    },
+    /* 작은 창·별도 창이 바꾼 상태를 메인 화면이 이어받아요 (중복 처리 방지) */
+    syncFromStorage() {
+      let saved = null;
+      try { saved = JSON.parse(localStorage.getItem(this.STORAGE_KEY) || 'null'); } catch (e) { return false; }
+      if (!saved) return false;
+      this.consumePendingDone(saved);
+      const changed = (saved.mode || 'study') !== this.mode || !!saved.isRunning !== this.isRunning || (saved.endTimestamp || null) !== (this.endTimestamp || null) || (!saved.isRunning && saved.timeLeft != null && saved.timeLeft !== this.timeLeft);
+      if (!changed) return false;
+      this.mode = saved.mode || 'study'; this.dateStr = saved.dateStr || null; this.endTimestamp = saved.endTimestamp || null;
+      this.timeLeft = saved.timeLeft != null ? saved.timeLeft : (this.mode === 'study' ? this.studyMinutes : this.restMinutes) * 60;
+      if (saved.isRunning && this.endTimestamp) { this.isRunning = true; this.timeLeft = Math.max(0, Math.round((this.endTimestamp - Date.now()) / 1000)); this.resumeInterval(); this.requestWakeLock(); }
+      else { this.stopInterval(); this.releaseWakeLock(); }
+      this.updateDisplay(); return true;
+    },
     catchUp() {
+      if (this.syncFromStorage()) return;
       let guard = 0;
       while (this.isRunning && this.endTimestamp && Date.now() >= this.endTimestamp && guard < 50) { this.completeCycle(true); guard++; }
       if (this.isRunning && this.endTimestamp) this.timeLeft = Math.max(0, Math.round((this.endTimestamp - Date.now()) / 1000));
     },
     resumeInterval() { if (this.interval) clearInterval(this.interval); this.interval = setInterval(() => this.tick(), 1000); },
     stopInterval() { this.isRunning = false; if (this.interval) clearInterval(this.interval); this.interval = null; },
-    tick() { if (!this.isRunning || !this.endTimestamp) return; const remaining = Math.round((this.endTimestamp - Date.now()) / 1000); if (remaining <= 0) this.completeCycle(false); else { this.timeLeft = remaining; this.updateDisplay(); } },
+    tick() { try { localStorage.setItem('timerHeartbeat', String(Date.now())); } catch (e) { /* 무시 */ } if (this.syncFromStorage()) return; if (!this.isRunning || !this.endTimestamp) return; const remaining = Math.round((this.endTimestamp - Date.now()) / 1000); if (remaining <= 0) this.completeCycle(false); else { this.timeLeft = remaining; this.updateDisplay(); } },
     start() {
       if (this.isRunning) return;
       if (!this.dateStr) this.dateStr = app.selectedDateStr || app.todayStr();
       this.isRunning = true; this.endTimestamp = Date.now() + this.timeLeft * 1000;
       app.haptic(15); this.persist(); this.resumeInterval(); this.requestWakeLock(); this.updateDisplay();
       app.ui.showToast('⏳ 타이머가 시작됐어요.');
+      try { localStorage.setItem('timerHeartbeat', String(Date.now())); } catch (e) { /* 무시 */ }
+      if (app.mini && app.mini.prefs.auto && !app.mini.isOpen()) app.mini.open('auto');
     },
     pause() { if (this.endTimestamp) this.timeLeft = Math.max(0, Math.round((this.endTimestamp - Date.now()) / 1000)); this.stopInterval(); this.releaseWakeLock(); this.endTimestamp = null; this.persist(); this.updateDisplay(); },
     reset() { this.stopInterval(); this.releaseWakeLock(); this.mode = 'study'; this.timeLeft = this.studyMinutes * 60; this.endTimestamp = null; this.dateStr = null; this.persist(); this.updateDisplay(); },
@@ -2095,7 +2130,9 @@ const app = {
       if (remainLabelEl) remainLabelEl.textContent = this.mode === 'study' ? (this.isRunning ? '집중 남은 시간' : '집중 시작 전') : '휴식 남은 시간';
       if (this.mode === 'study') titleEl.innerHTML = this.isRunning ? `<span style="color:#e8748f;">🔥 ${this.studyMinutes}분 집중 중… · ${Math.round(progress)}% 진행</span>` : `🎯 목표: ${this.studyMinutes}분 집중 · ${this.restMinutes}분 휴식`;
       else titleEl.innerHTML = `<span style="color:#5b8fd6;">☕ ${this.restMinutes}분 휴식 중… · ${Math.round(progress)}% 진행</span>`;
-      if (timeEl) timeEl.textContent = `${String(Math.floor(remaining / 60)).padStart(2, '0')}:${String(remaining % 60).padStart(2, '0')}`;
+      const mmss = `${String(Math.floor(remaining / 60)).padStart(2, '0')}:${String(remaining % 60).padStart(2, '0')}`;
+      if (timeEl) timeEl.textContent = mmss;
+      document.title = this.isRunning ? `${mmss} ${this.mode === 'study' ? '🔥' : '☕'} 리멤버` : '리멤버 ✨';
       if (etaEl) {
         if (this.isRunning && this.endTimestamp) { const t = new Date(this.endTimestamp); etaEl.textContent = `목표 시각 ${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`; }
         else etaEl.textContent = `목표 ${this.mode === 'study' ? this.studyMinutes : this.restMinutes}분`;
@@ -3352,6 +3389,178 @@ app.notify = {
       <div class="notify-list ${p.master ? '' : 'is-off'}">${items}</div>
       <p class="opportunity-muted" style="margin-top:14px;font-size:11.5px;">⚠️ 이 앱이 열려 있는 탭에서만 알려드려요. 탭을 닫으면 알림도 멈춰요. 설정은 이 기기에만 저장돼요.</p>
     </section>`;
+  }
+};
+
+
+/* =====================================================================
+   ⏳ 작은 타이머 창
+   miniRuntime(win, theme): 어떤 창(window)이든 그 안에 타이머 화면을 그려요.
+   - 이 함수는 바깥 변수를 쓰지 않아서, 별도 팝업 창에 그대로 심어도 혼자 돌아가요.
+   - 타이머 상태는 localStorage('timerState')를 공유하고, 메인 화면이 살아 있으면 메인이,
+     메인이 닫혔으면 이 창이 직접 집중→휴식 전환과 알림을 맡아요.
+   ===================================================================== */
+function miniRuntime(win, theme) {
+  if (win.__miniReady) return;
+  win.__miniReady = true;
+  theme = theme || {};
+  var doc = win.document, KEY = 'timerState', DUR = 'timerDurations', BEAT = 'timerHeartbeat';
+  var dark = !!theme.dark, accent = theme.accent || '#6e63e0', rest = '#5b8fd6';
+  var bg = dark ? '#1b1827' : '#f7f5fb', fg = dark ? '#eae6f2' : '#2b2740', soft = dark ? '#b3acc4' : '#756f88', card = dark ? '#262234' : '#ffffff', track = dark ? 'rgba(255,255,255,.12)' : 'rgba(110,99,224,.14)';
+  doc.title = '⏳ 집중 타이머';
+  var st = doc.createElement('style');
+  st.textContent = 'html,body{margin:0;height:100%;background:' + bg + ';color:' + fg + ';font-family:"Noto Sans KR",-apple-system,"Segoe UI",sans-serif;overflow:hidden}'
+    + '.m{height:100%;box-sizing:border-box;padding:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}'
+    + '.mode{font-size:13px;font-weight:800;color:' + accent + '}'
+    + '.ring{width:170px;height:170px;border-radius:50%;display:grid;place-items:center;transition:background .3s}'
+    + '.in{width:146px;height:146px;border-radius:50%;background:' + card + ';display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:inset 0 0 0 1px ' + track + '}'
+    + '.t{font-size:38px;font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:1px;line-height:1}'
+    + '.s{font-size:11px;color:' + soft + ';margin-top:7px;font-weight:700}'
+    + '.eta{font-size:11px;color:' + soft + ';font-weight:700;min-height:16px}'
+    + '.b{display:flex;gap:8px}'
+    + 'button{font:700 13px "Noto Sans KR",sans-serif;padding:8px 16px;border-radius:999px;border:1px solid ' + track + ';background:' + card + ';color:' + fg + ';cursor:pointer}'
+    + 'button.p{background:' + accent + ';color:#fff;border-color:transparent}';
+  doc.head.appendChild(st);
+  doc.body.innerHTML = '<div class="m"><div class="mode" id="mm">🎯 집중</div><div class="ring" id="mr"><div class="in"><div class="t" id="mt">00:00</div><div class="s" id="ms">시작 전</div></div></div><div class="eta" id="me"></div><div class="b"><button class="p" id="mb1">▶ 시작</button><button id="mb2">⏹ 초기화</button></div></div>';
+  var $ = function (id) { return doc.getElementById(id); };
+  function rd() { try { return JSON.parse(win.localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } }
+  function wr(s) { try { win.localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { /* 무시 */ } }
+  function dur() { try { var d = JSON.parse(win.localStorage.getItem(DUR) || 'null'); return { study: (d && d.study) || 40, rest: (d && d.rest) || 20 }; } catch (e) { return { study: 40, rest: 20 }; } }
+  function today() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function base() { var d = dur(); return { mode: 'study', timeLeft: d.study * 60, endTimestamp: null, isRunning: false, dateStr: null }; }
+  function mainAlive() { try { return Date.now() - Number(win.localStorage.getItem(BEAT) || 0) < 4000; } catch (e) { return false; } }
+  function ping(title, body) { try { if (win.Notification && win.Notification.permission === 'granted') new win.Notification(title, { body: body }); } catch (e) { /* 무시 */ } }
+  function complete(s) {
+    var d = dur(), now = Date.now();
+    if (s.mode === 'study') {
+      s.pendingDone = { dateStr: s.dateStr || today(), hour: new Date().getHours() };
+      s.mode = 'rest'; s.timeLeft = d.rest * 60; s.endTimestamp = now + s.timeLeft * 1000;
+      ping('🎉 집중 완료!', d.rest + '분 휴식을 시작하세요 ☕');
+    } else {
+      s.mode = 'study'; s.timeLeft = d.study * 60; s.endTimestamp = null; s.isRunning = false; s.dateStr = null;
+      ping('✅ 한 세션 완료!', '정말 수고하셨어요 👏');
+    }
+    wr(s);
+  }
+  function pad(n) { return ('0' + n).slice(-2); }
+  function draw(s) {
+    var d = dur(), now = Date.now();
+    var left = s.isRunning && s.endTimestamp ? Math.max(0, Math.round((s.endTimestamp - now) / 1000)) : (s.timeLeft != null ? s.timeLeft : d.study * 60);
+    var total = (s.mode === 'rest' ? d.rest : d.study) * 60;
+    var pct = Math.max(0, Math.min(100, ((total - left) / total) * 100));
+    var color = s.mode === 'rest' ? rest : accent;
+    $('mr').style.background = 'conic-gradient(' + color + ' 0 ' + pct + '%, ' + track + ' ' + pct + '% 100%)';
+    $('mt').textContent = pad(Math.floor(left / 60)) + ':' + pad(left % 60);
+    $('mm').textContent = s.mode === 'rest' ? '☕ 휴식' : '🎯 집중';
+    $('mm').style.color = color;
+    $('ms').textContent = s.isRunning ? '남은 시간' : (left === total ? '시작 전' : '일시정지');
+    $('mb1').textContent = s.isRunning ? '⏸ 정지' : '▶ 시작';
+    if (s.isRunning && s.endTimestamp) { var t = new Date(s.endTimestamp); $('me').textContent = '목표 시각 ' + pad(t.getHours()) + ':' + pad(t.getMinutes()); } else $('me').textContent = '';
+    doc.title = s.isRunning ? (pad(Math.floor(left / 60)) + ':' + pad(left % 60) + (s.mode === 'rest' ? ' ☕' : ' 🔥')) : '⏳ 집중 타이머';
+  }
+  function tick() {
+    var s = rd() || base(), guard = 0;
+    while (s.isRunning && s.endTimestamp && Date.now() >= s.endTimestamp && !mainAlive() && guard < 50) { complete(s); s = rd() || s; guard++; }
+    draw(s);
+  }
+  $('mb1').onclick = function () {
+    var s = rd() || base(), now = Date.now();
+    if (s.isRunning) { s.timeLeft = Math.max(0, Math.round((s.endTimestamp - now) / 1000)); s.isRunning = false; s.endTimestamp = null; }
+    else { if (!s.dateStr) s.dateStr = today(); if (!s.timeLeft) s.timeLeft = dur().study * 60; s.isRunning = true; s.endTimestamp = now + s.timeLeft * 1000; }
+    wr(s); tick();
+  };
+  $('mb2').onclick = function () { var d = dur(); wr({ mode: 'study', timeLeft: d.study * 60, endTimestamp: null, isRunning: false, dateStr: null }); tick(); };
+  tick();
+  win.setInterval(tick, 500);
+}
+
+/* ===================== 작은 창 열기 / 닫기 ===================== */
+app.mini = {
+  KEY: 'appMini', prefs: { auto: true }, pip: null, popup: null, popupWatch: null, video: null, vCanvas: null, vTimer: null,
+  init() {
+    try { const s = JSON.parse(localStorage.getItem(this.KEY) || 'null'); if (s && typeof s === 'object') this.prefs = Object.assign(this.prefs, s); } catch (e) { /* 무시 */ }
+    const cb = document.getElementById('miniAuto'); if (cb) cb.checked = !!this.prefs.auto;
+    this.sync();
+  },
+  setAuto(on) { this.prefs.auto = !!on; try { localStorage.setItem(this.KEY, JSON.stringify(this.prefs)); } catch (e) { /* 무시 */ } },
+  theme() { const cs = getComputedStyle(document.body); return { accent: (cs.getPropertyValue('--accent') || '#6e63e0').trim() || '#6e63e0', dark: document.body.classList.contains('dark') }; },
+  supportsDoc() { return typeof window.documentPictureInPicture !== 'undefined'; },
+  isTouch() { return !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches); },
+  isOpen() { return !!((this.pip && !this.pip.closed) || (this.popup && !this.popup.closed) || this.video); },
+  sync() {
+    const b = document.getElementById('miniOpenBtn'), p = document.getElementById('miniPopupBtn');
+    if (b) b.textContent = (this.pip && !this.pip.closed) || this.video ? '📌 작은 창 닫기' : '📌 작은 창으로 보기';
+    if (p) p.textContent = this.popup && !this.popup.closed ? '🪟 별도 창 닫기' : '🪟 별도 창';
+  },
+  toggle(kind) { if (this.isOpen()) this.close(); else this.open(kind); },
+  close() {
+    try { if (this.pip && !this.pip.closed) this.pip.close(); } catch (e) { /* 무시 */ }
+    try { if (this.popup && !this.popup.closed) this.popup.close(); } catch (e) { /* 무시 */ }
+    this.closeVideo(); this.pip = null; this.popup = null; this.sync();
+  },
+  /* 사용자가 누른 직후(동기)에 창 API를 불러야 브라우저가 허용해요 */
+  open(kind = 'auto') {
+    if (this.isOpen()) return Promise.resolve(true);
+    const theme = this.theme();
+    if (kind === 'auto' && this.supportsDoc()) {
+      return window.documentPictureInPicture.requestWindow({ width: 300, height: 350 })
+        .then(pip => { miniRuntime(pip, theme); this.pip = pip; pip.addEventListener('pagehide', () => { this.pip = null; this.sync(); }); this.sync(); return true; })
+        .catch(() => this.openPopup(theme));
+    }
+    if (kind === 'auto' && this.isTouch()) return this.openVideo();
+    return Promise.resolve(this.openPopup(theme));
+  },
+  openPopup(theme) {
+    const w = window.open('', 'rememberTimerMini', `popup=yes,width=300,height=370,left=${Math.max(0, (screen.availWidth || 1200) - 330)},top=80`);
+    if (!w) { app.ui.showToast('팝업이 차단됐어요. 주소창 오른쪽의 팝업 허용을 눌러 주세요 🙏'); return false; }
+    try {
+      if (!w.__miniReady) {
+        w.document.open();
+        w.document.write('<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>⏳ 집중 타이머</title></head><body><script>(' + miniRuntime.toString() + ')(window,' + JSON.stringify(theme) + ');<\/script></body></html>');
+        w.document.close();
+      }
+    } catch (e) { app.ui.showToast('별도 창을 열지 못했어요. 작은 창(📌)을 써 주세요.'); try { w.close(); } catch (e2) { /* 무시 */ } return false; }
+    this.popup = w; try { w.focus(); } catch (e) { /* 무시 */ }
+    if (this.popupWatch) clearInterval(this.popupWatch);
+    this.popupWatch = setInterval(() => { if (!this.popup || this.popup.closed) { clearInterval(this.popupWatch); this.popupWatch = null; this.popup = null; this.sync(); } }, 1500);
+    this.sync(); return true;
+  },
+  /* 폰·태블릿: 타이머를 그린 영상을 PiP로 띄워요 (앱 화면을 떠나도 위에 떠 있어요) */
+  async openVideo() {
+    try {
+      const c = document.createElement('canvas'); c.width = 320; c.height = 320; this.vCanvas = c;
+      if (!c.captureStream) { app.ui.showToast('이 기기는 작은 창 영상을 지원하지 않아요. 별도 창을 써 주세요.'); return false; }
+      const v = document.createElement('video');
+      v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.style.cssText = 'position:fixed;left:-9999px;width:2px;height:2px;opacity:0;';
+      v.srcObject = c.captureStream(5); document.body.appendChild(v);
+      this.drawVideo(); this.vTimer = setInterval(() => this.drawVideo(), 1000);
+      await v.play();
+      if (v.requestPictureInPicture) await v.requestPictureInPicture();
+      else if (v.webkitSetPresentationMode) v.webkitSetPresentationMode('picture-in-picture');
+      else throw new Error('PiP 미지원');
+      this.video = v;
+      v.addEventListener('leavepictureinpicture', () => this.closeVideo());
+      this.sync(); return true;
+    } catch (e) { this.closeVideo(); app.ui.showToast('이 브라우저에서는 작은 창을 띄울 수 없어요. 제목 표시줄의 남은 시간을 확인해 주세요.'); return false; }
+  },
+  closeVideo() {
+    if (this.vTimer) { clearInterval(this.vTimer); this.vTimer = null; }
+    if (this.video) { try { if (document.pictureInPictureElement === this.video) document.exitPictureInPicture(); } catch (e) { /* 무시 */ } try { this.video.remove(); } catch (e) { /* 무시 */ } this.video = null; }
+    this.vCanvas = null; this.sync();
+  },
+  drawVideo() {
+    const c = this.vCanvas; if (!c) return;
+    const t = app.timer, g = c.getContext('2d'), dark = document.body.classList.contains('dark'), accent = this.theme().accent;
+    const left = t.isRunning && t.endTimestamp ? Math.max(0, Math.round((t.endTimestamp - Date.now()) / 1000)) : Math.max(0, t.timeLeft);
+    const total = Math.max(1, (t.mode === 'study' ? t.studyMinutes : t.restMinutes) * 60), p = Math.max(0, Math.min(1, (total - left) / total));
+    g.fillStyle = dark ? '#1b1827' : '#f7f5fb'; g.fillRect(0, 0, 320, 320);
+    g.lineWidth = 16; g.lineCap = 'round';
+    g.strokeStyle = dark ? 'rgba(255,255,255,.14)' : 'rgba(110,99,224,.16)'; g.beginPath(); g.arc(160, 160, 112, 0, Math.PI * 2); g.stroke();
+    g.strokeStyle = t.mode === 'rest' ? '#5b8fd6' : accent; g.beginPath(); g.arc(160, 160, 112, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * p); g.stroke();
+    g.fillStyle = dark ? '#eae6f2' : '#2b2740'; g.textAlign = 'center'; g.font = '800 60px sans-serif';
+    g.fillText(String(Math.floor(left / 60)).padStart(2, '0') + ':' + String(left % 60).padStart(2, '0'), 160, 182);
+    g.font = '700 22px sans-serif'; g.fillStyle = dark ? '#b3acc4' : '#756f88';
+    g.fillText(t.mode === 'rest' ? '☕ 휴식' : '🎯 집중', 160, 226);
   }
 };
 
