@@ -3659,44 +3659,7 @@ app.mini = {
     try {
       if (!w.__miniReady) {
         w.document.open();
-        w.document.write('<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>⏳ 집중 타이머</title></head><body><script>(' + miniRuntime.toString() + ')(window,' + JSON.stringify(theme) + ');<\/script>
-<style>
-.coach-disclosure > summary { list-style:none; cursor:pointer; border-bottom:0; }
-.coach-disclosure > summary::-webkit-details-marker { display:none; }
-.coach-disclosure > summary:focus-visible { outline:2px solid var(--accent-deep); outline-offset:-3px; border-radius:16px; }
-.coach-disclosure[open] > summary { border-bottom:1px solid var(--line); }
-.coach-disclosure-icon { display:grid; place-items:center; width:30px; height:30px; border-radius:50%; background:var(--paper-raised); color:var(--accent-deep); font-size:21px; transition:transform .18s ease; }
-.coach-disclosure[open] .coach-disclosure-icon { transform:rotate(180deg); }
-</style>
-<script>
-/* 오늘의 도전은 실제 일정과 컨디션 기록을 바탕으로 제안합니다. */
-(function () {
-  const original = app.coach.slotLocal;
-  app.coach.slotLocal = function (slot) {
-    const result = original.call(this, slot);
-    const s = this.snapshot(), log = s.log || {};
-    const low = (log.sleep && log.sleep <= 5) || (log.energy && log.energy <= 2);
-    const remaining = s.tasks.filter(t => !t.done);
-    const target = s.overdue[0] || remaining[0];
-    const title = target ? (target.text.length > 30 ? target.text.slice(0, 30) + '…' : target.text) : '';
-    let praise = result.praise;
-    if (s.done.length) {
-      praise = '오늘 ' + s.done.length + '/' + s.tasks.length + '개를 완료했어. ‘' + s.done[0].text.slice(0, 25) + '’를 끝낸 실행력이 돋보여. 이 성과는 인정할 만해.';
-    } else if (s.c && s.c.streak >= 2) {
-      praise = s.c.streak + '일 연속 기록을 이어왔어. 꾸준히 돌아오는 힘은 확실한 성과야.';
-    } else {
-      praise = '지금 기록만으로 완료 성과를 판단하기는 일러. 첫 결과를 만들면 그 성과를 함께 짚어볼게.';
-    }
-    const challenge = low
-      ? '컨디션을 고려해도 오늘 할 수 있는 한 걸음은 있어. 핵심 과제를 10분 단위로 시작하고 회복 시간을 확보해.'
-      : target
-        ? '지금 ‘' + title + '’부터 시작해. 25분 동안 한 가지에 집중하고, 끝나면 결과를 확인해. 여력이 있으면 한 블록 더 이어가.'
-        : '오늘의 핵심 목표 하나를 정하고 25분 동안 실행해. 끝낸 뒤 결과를 기록하고 다음 단계를 정해.';
-    return { ...result, praise, advice: '미루고 싶은 순간에 우선순위를 다시 잡아. ' + result.advice, action: challenge + ' ' + result.action };
-  };
-})();
-</script>
-</body></html>');
+        w.document.write('<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>⏳ 집중 타이머</title></head><body><script>(' + miniRuntime.toString() + ')(window,' + JSON.stringify(theme) + ');<\/script></body></html>');
         w.document.close();
       }
     } catch (e) { app.ui.showToast('별도 창을 열지 못했어요. 작은 창(📌)을 써 주세요.'); try { w.close(); } catch (e2) { /* 무시 */ } return false; }
@@ -3788,6 +3751,43 @@ document.addEventListener('DOMContentLoaded', () => {
     navigator.serviceWorker.register('./sw.js').then(r => console.log('ServiceWorker 등록 성공:', r.scope)).catch(err => console.log('ServiceWorker 등록 실패(무시 가능):', err));
   }
 });
+</script>
+
+<style>
+.coach-disclosure > summary { list-style:none; cursor:pointer; border-bottom:0; }
+.coach-disclosure > summary::-webkit-details-marker { display:none; }
+.coach-disclosure > summary:focus-visible { outline:2px solid var(--accent-deep); outline-offset:-3px; border-radius:16px; }
+.coach-disclosure[open] > summary { border-bottom:1px solid var(--line); }
+.coach-disclosure-icon { display:grid; place-items:center; width:30px; height:30px; border-radius:50%; background:var(--paper-raised); color:var(--accent-deep); font-size:21px; transition:transform .18s ease; }
+.coach-disclosure[open] .coach-disclosure-icon { transform:rotate(180deg); }
+</style>
+<script>
+/* 오늘의 도전은 실제 일정과 컨디션 기록을 바탕으로 제안합니다. */
+(function () {
+  const original = app.coach.slotLocal;
+  app.coach.slotLocal = function (slot) {
+    const result = original.call(this, slot);
+    const s = this.snapshot(), log = s.log || {};
+    const low = (log.sleep && log.sleep <= 5) || (log.energy && log.energy <= 2);
+    const remaining = s.tasks.filter(t => !t.done);
+    const target = s.overdue[0] || remaining[0];
+    const title = target ? (target.text.length > 30 ? target.text.slice(0, 30) + '…' : target.text) : '';
+    let praise = result.praise;
+    if (s.done.length) {
+      praise = '오늘 ' + s.done.length + '/' + s.tasks.length + '개를 완료했어. ‘' + s.done[0].text.slice(0, 25) + '’를 끝낸 실행력이 돋보여. 이 성과는 인정할 만해.';
+    } else if (s.c && s.c.streak >= 2) {
+      praise = s.c.streak + '일 연속 기록을 이어왔어. 꾸준히 돌아오는 힘은 확실한 성과야.';
+    } else {
+      praise = '지금 기록만으로 완료 성과를 판단하기는 일러. 첫 결과를 만들면 그 성과를 함께 짚어볼게.';
+    }
+    const challenge = low
+      ? '컨디션을 고려해도 오늘 할 수 있는 한 걸음은 있어. 핵심 과제를 10분 단위로 시작하고 회복 시간을 확보해.'
+      : target
+        ? '지금 ‘' + title + '’부터 시작해. 25분 동안 한 가지에 집중하고, 끝나면 결과를 확인해. 여력이 있으면 한 블록 더 이어가.'
+        : '오늘의 핵심 목표 하나를 정하고 25분 동안 실행해. 끝낸 뒤 결과를 기록하고 다음 단계를 정해.';
+    return { ...result, praise, advice: '미루고 싶은 순간에 우선순위를 다시 잡아. ' + result.advice, action: challenge + ' ' + result.action };
+  };
+})();
 </script>
 </body>
 </html>
