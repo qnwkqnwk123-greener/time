@@ -602,8 +602,10 @@ body.dark .wx-tab-btn{background:rgba(255,255,255,.07)}.wx-tab-btn.active{backgr
         <button onclick="app.todos.open()">📝 To Do List</button>
         <button onclick="app.notify.open()">🔔 알림</button>
         <button onclick="app.exportBackup()">⬇️ 백업</button>
-        <button onclick="document.getElementById('restoreFileInput').click()">⬆️ 복원</button>
-        <input type="file" id="restoreFileInput" accept="application/json" style="display:none;" onchange="app.importBackup(event)">
+        <button onclick="document.getElementById('restoreFileInput').click()" title="백업 파일 내용으로 현재 데이터를 덮어써요">⬆️ 복원</button>
+        <button onclick="document.getElementById('mergeRestoreFileInput').click()" title="현재 기록과 백업 파일 내용을 합쳐요">🔀 병합 복원</button>
+        <input type="file" id="restoreFileInput" accept="application/json,.json" style="display:none;" onchange="app.importBackup(event)">
+        <input type="file" id="mergeRestoreFileInput" accept="application/json,.json" style="display:none;" onchange="app.mergeImportBackup(event)">
       </div>
     </div>
 
@@ -1288,7 +1290,7 @@ const app = {
     document.body.appendChild(link); link.click(); document.body.removeChild(link);
     this.ui.showToast('데이터가 CSV로 다운로드 되었습니다! 📥');
   },
-  BACKUP_KEYS: ['appEvents', 'appDailyData', 'appMonthlyData', 'appWeeklyData', 'appDiary', 'appRecurringTasks', 'appSettings', 'appTodos', 'appNotify', 'weatherHome', 'weatherCompare', 'weatherActive', 'weatherLocation', 'darkMode', 'appTheme', 'streakBadges', 'appCoachLog', 'appCoachProfile'],
+  BACKUP_KEYS: ['appEvents', 'appDailyData', 'appMonthlyData', 'appWeeklyData', 'appDiary', 'appRecurringTasks', 'appSettings', 'appTodos', 'appOpportunities', 'appNotify', 'weatherHome', 'weatherCompare', 'weatherActive', 'weatherLocation', 'darkMode', 'appTheme', 'streakBadges', 'appCoachLog', 'appCoachProfile'],
   exportBackup() {
     const payload = { exportedAt: new Date().toISOString(), version: 1, data: {} };
     this.BACKUP_KEYS.forEach(key => { const raw = localStorage.getItem(key); if (raw !== null) payload.data[key] = raw; });
@@ -1315,6 +1317,100 @@ const app = {
     };
     reader.onerror = () => this.ui.showToast('파일을 읽는 중 오류가 발생했어요 😢');
     reader.readAsText(file);
+  },
+
+  /* 현재 기록을 기준으로 백업의 날짜별 기록과 목록을 합칩니다. */
+  mergeBackupValue(current, incoming, path = '') {
+    const record = x => x !== null && typeof x === 'object' && !Array.isArray(x);
+    const stable = x => {
+      if (Array.isArray(x)) return '[' + x.map(stable).join(',') + ']';
+      if (record(x)) return '{' + Object.keys(x).sort().map(k => JSON.stringify(k) + ':' + stable(x[k])).join(',') + '}';
+      return JSON.stringify(x);
+    };
+    if (Array.isArray(current) && Array.isArray(incoming)) {
+      const out = current.slice();
+      incoming.forEach(item => {
+        const id = record(item) && item.id != null ? String(item.id) : null;
+        const i = out.findIndex(old => id !== null
+          ? record(old) && old.id != null && String(old.id) === id
+          : stable(old) === stable(item));
+        if (i < 0) out.push(item);
+        else if (id !== null) out[i] = this.mergeBackupValue(out[i], item, path + '[]');
+      });
+      return out;
+    }
+    if (record(current) && record(incoming)) {
+      const out = { ...current };
+      const keys = Object.keys(incoming).filter(k => !['__proto__', 'constructor', 'prototype'].includes(k));
+      const hasPriorities = Array.isArray(current.priorities) && Array.isArray(incoming.priorities)
+        && (Array.isArray(current.priorityIds) || Array.isArray(incoming.priorityIds));
+      keys.forEach(k => {
+        if (hasPriorities && (k === 'priorities' || k === 'priorityIds')) return;
+        out[k] = Object.prototype.hasOwnProperty.call(current, k)
+          ? this.mergeBackupValue(current[k], incoming[k], path ? path + '.' + k : k) : incoming[k];
+      });
+      if (hasPriorities) {
+        const titles = [], ids = [];
+        const add = bucket => bucket.priorities.forEach((title, i) => {
+          if (!String(title || '').trim()) return;
+          const id = (bucket.priorityIds || [])[i];
+          let pos = id != null ? ids.findIndex(v => v === id) : -1;
+          if (pos < 0) pos = titles.findIndex(t => t === title);
+          if (pos >= 0) { titles[pos] = title; if (id != null) ids[pos] = id; }
+          else { titles.push(title); ids.push(id || 'priority-' + path + '-' + i + '-' + titles.length); }
+        });
+        add(current); add(incoming);
+        out.priorities = titles; out.priorityIds = ids;
+      }
+      return out;
+    }
+    if (typeof current === 'string' && typeof incoming === 'string'
+        && /(^|\.)(memo|text)$/.test(path) && current.trim() && incoming.trim()
+        && current !== incoming && !current.includes(incoming)) {
+      if (incoming.includes(current)) return incoming;
+      return current + '\n\n' + incoming;
+    }
+    return incoming;
+  },
+  async mergeImportBackup(event) {
+    const input = event.target, file = input.files && input.files[0];
+    input.value = '';
+    if (!file) return;
+    const decode = raw => {
+      if (typeof raw !== 'string') return raw;
+      try { return JSON.parse(raw); } catch (e) { return raw; }
+    };
+    const encode = value => value !== null && typeof value === 'object'
+      ? JSON.stringify(value) : String(value ?? '');
+    try {
+      const parsed = JSON.parse(await file.text());
+      const data = parsed && (parsed.data || parsed);
+      if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('format');
+      const keys = this.BACKUP_KEYS.filter(k => Object.prototype.hasOwnProperty.call(data, k));
+      if (!keys.length) throw new Error('empty');
+      const changes = keys.map(key => {
+        const before = localStorage.getItem(key);
+        const incoming = decode(data[key]);
+        const value = before === null ? incoming : this.mergeBackupValue(decode(before), incoming, key);
+        return { key, before, after: encode(value) };
+      });
+      if (!window.confirm('현재 기록과 백업 내용을 합칠까요? 같은 항목의 단일 값은 백업 값을 우선해요.')) return;
+      const written = [];
+      try {
+        changes.forEach(c => { localStorage.setItem(c.key, c.after); written.push(c); });
+      } catch (err) {
+        written.reverse().forEach(c => {
+          if (c.before === null) localStorage.removeItem(c.key);
+          else localStorage.setItem(c.key, c.before);
+        });
+        throw err;
+      }
+      if (this.cloud && this.cloud.ready && this.cloud.user) await this.cloud.pushToCloud();
+      this.ui.showToast('🔀 병합 복원이 완료됐어요. 새로고침할게요.');
+      setTimeout(() => location.reload(), 900);
+    } catch (err) {
+      this.ui.showToast('병합 복원을 완료하지 못했어요. 파일 형식과 저장 공간을 확인해 주세요.');
+    }
   },
   getOffsetDateString(baseDateStr, offsetDays) {
     const date = new Date(baseDateStr); date.setDate(date.getDate() - offsetDays);
