@@ -1,0 +1,32 @@
+{
+  "name": "리멤버 플래너",
+  "short_name": "리멤버",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f2ff",
+  "theme_color": "#695cdc",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "집중 타이머",
+      "url": "./?open=timer"
+    },
+    {
+      "name": "오늘의 조언",
+      "url": "./?open=coach"
+    },
+    {
+      "name": "오늘 플래너",
+      "url": "./?open=today"
+    }
+  ]
+}
