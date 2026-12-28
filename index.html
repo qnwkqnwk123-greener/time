@@ -4,6 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>리멤버 ✨</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#695cdc">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -751,6 +755,7 @@ body.dark .wx-tab-btn{background:rgba(255,255,255,.07)}.wx-tab-btn.active{backgr
               <label class="timer-mini-auto">작은 창 열기 시점 <select id="miniWhen" onchange="app.mini.setWhen(this.value)"><option value="leave">화면을 떠날 때 (창 닫기·탭 전환)</option><option value="start">타이머 시작할 때</option><option value="manual">직접 누를 때만</option></select></label>
             </div>
             <div class="timer-settings-row">⚙️ 집중 <input type="number" id="studyMinutesInput" min="5" max="180" step="5">분 · 휴식 <input type="number" id="restMinutesInput" min="1" max="60" step="1">분 <button onclick="app.timer.updateDurations()">적용</button></div>
+            <div class="timer-notify-row"><label class="timer-mini-auto"><input type="checkbox" id="lockOn" onchange="app.lock.setOn(this.checked)"> 잠금화면 타이머 표시</label> <button id="pwaInstallBtn" onclick="app.pwa.install()">📲 홈 화면에 추가</button></div>
             <div class="timer-notify-row"><button id="notificationToggleBtn" onclick="app.ui.toggleNotifications()">🔕 알림 설정 · 꺼짐</button></div>
             <div class="timer-note">🎯 원형 게이지와 진행바가 남은 시간을 보여줘요. 📌 작은 창은 화면을 떠날 때(브라우저가 허용하면) 자동으로 떠요. 폰의 작은 창·알림 컨트롤에서는 ▶⏸ 시작·정지, ⏮ 초기화를 쓸 수 있어요. 🪟 별도 창은 이 탭을 닫아도 남아서 계속 흘러요. 탭 제목에도 남은 시간이 표시돼요.</div>
           </div>
@@ -3789,5 +3794,7 @@ document.addEventListener('DOMContentLoaded', () => {
   };
 })();
 </script>
+<button id="timerChip" hidden onclick="app.chip.go()" style="position:fixed;right:20px;bottom:20px;z-index:90;border:1px solid var(--line);border-radius:999px;padding:12px 18px;background:var(--paper-raised);color:var(--accent-deep);box-shadow:0 6px 22px #33285c33;font-weight:800;" aria-label="집중 타이머 열기"></button>
+<script src="./planner-extras.js"></script>
 </body>
 </html>
